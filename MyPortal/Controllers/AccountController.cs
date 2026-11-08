@@ -42,13 +42,36 @@ namespace MyPortal.Controllers
 
             if (result.Succeeded)
             {
+                // Preserve the originally requested local page.
                 if (!string.IsNullOrEmpty(returnUrl) &&
                     Url.IsLocalUrl(returnUrl))
                 {
                     return Redirect(returnUrl);
                 }
 
-                return RedirectToAction("Index", "Home");
+                // Identify the logged-in user.
+                var user = await _userManager.FindByEmailAsync(
+                    model.Email);
+
+                if (user != null)
+                {
+                    var roles = await _userManager.GetRolesAsync(user);
+
+                    // Redirect according to user role.
+                    if (roles.Contains("Admin"))
+                        return RedirectToAction("Index", "Admin");
+
+                    if (roles.Contains("Registrar"))
+                        return RedirectToAction("Index", "Registrar");
+
+                    if (roles.Contains("Instructor"))
+                        return RedirectToAction("Index", "Instructor");
+
+                    if (roles.Contains("Student"))
+                        return RedirectToAction("Index", "Student");
+                }
+
+                return RedirectToAction("AccessDenied");
             }
 
             if (result.IsLockedOut)
@@ -97,7 +120,7 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
-            // Assign Student role
+            // Public registration always assigns Student role.
             var roleResult = await _userManager.AddToRoleAsync(
                 user, "Student");
 
@@ -111,7 +134,7 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
-            // Save student's full name
+            // Save student's full name.
             var nameResult = await _userManager.AddClaimAsync(
                 user,
                 new Claim(ClaimTypes.Name, model.FullName));

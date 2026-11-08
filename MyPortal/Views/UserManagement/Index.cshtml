@@ -1,0 +1,85 @@
+﻿@model List<MyPortal.ViewModels.UserManagementViewModel>
+
+@{
+    ViewData["Title"] = "User Management";
+    ViewData["ActivePage"] = "UserManagement";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+<div class="mb-4 text-end">
+    <a href="/UserManagement/Create" class="btn btn-primary">
+        + Add User
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold">User Management</h2>
+        <p class="text-muted">
+            View and manage MyPortal user accounts.
+        </p>
+    </div>
+</div>
+
+<div class="card section-card">
+    <div class="card-body p-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Registered Users</h5>
+
+            <span class="badge bg-primary">
+                Total Users: @Model.Count
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Email Address</th>
+                        <th>Role</th>
+                        <th>Account Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var user in Model)
+                        {
+                            <tr>
+                                <td>@user.Email</td>
+                                <td>
+                                    <span class="badge bg-primary">
+                                        @user.Roles
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Locked</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">
+                                No registered users found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <small class="text-muted">
+            This page currently provides a read-only list of registered accounts.
+        </small>
+
+    </div>
+</div>

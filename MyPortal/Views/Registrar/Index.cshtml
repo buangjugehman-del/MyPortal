@@ -1,0 +1,65 @@
+﻿@model MyPortal.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Registrar Dashboard";
+    ViewData["ActivePage"] = "Dashboard";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Registrar Dashboard</h2>
+    <p class="text-muted">
+        Manage student records, courses, and enrollment information.
+    </p>
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">Total Students</h6>
+                <h2 class="fw-bold">@Model.TotalStudents</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">Total Courses</h6>
+                <h2 class="fw-bold">@Model.TotalCourses</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">Total Enrollments</h6>
+                <h2 class="fw-bold">@Model.TotalEnrollments</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">Total Grades</h6>
+                <h2 class="fw-bold">@Model.TotalGrades</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card section-card">
+    <div class="card-body p-4">
+        <h5 class="fw-bold">Registrar Responsibilities</h5>
+
+        <p class="text-muted">
+            Use the navigation menu to manage student information,
+            course records, and enrollment activities.
+        </p>
+    </div>
+</div>

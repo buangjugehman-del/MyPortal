@@ -1,0 +1,95 @@
+﻿@model MyPortal.Models.Student
+
+@{
+    ViewData["Title"] = "Add Student";
+    ViewData["ActivePage"] = "Students";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Add New Student</h2>
+    <p class="text-muted">Enter the student's information below.</p>
+</div>
+
+<div class="card section-card">
+    <div class="card-body p-4">
+
+        <form action="/Students/Create" method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">Student Number</label>
+                    <input asp-for="StudentNumber" class="form-control"
+                           placeholder="Enter student number" />
+                    <span asp-validation-for="StudentNumber"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">First Name</label>
+                    <input asp-for="FirstName" class="form-control"
+                           placeholder="Enter first name" />
+                    <span asp-validation-for="FirstName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Last Name</label>
+                    <input asp-for="LastName" class="form-control"
+                           placeholder="Enter last name" />
+                    <span asp-validation-for="LastName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Email Address</label>
+                    <input asp-for="Email" type="email"
+                           class="form-control"
+                           placeholder="Enter email address" />
+                    <span asp-validation-for="Email"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Contact Number</label>
+                    <input asp-for="ContactNumber" class="form-control"
+                           placeholder="Enter contact number" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Program</label>
+                    <input asp-for="Program" class="form-control"
+                           placeholder="Enter academic program" />
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <hr class="my-4" />
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Save Student
+                </button>
+
+                <a href="/Students/Index" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>

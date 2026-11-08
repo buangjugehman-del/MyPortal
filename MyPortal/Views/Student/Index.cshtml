@@ -1,0 +1,55 @@
+﻿@model MyPortal.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Student Dashboard";
+    ViewData["ActivePage"] = "Dashboard";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Student Dashboard</h2>
+    <p class="text-muted">
+        Welcome to your MyPortal student account.
+    </p>
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">Available Courses</h6>
+                <h2 class="fw-bold">@Model.TotalCourses</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">My Enrollments</h6>
+                <h2 class="fw-bold">@Model.TotalEnrollments</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card section-card">
+            <div class="card-body">
+                <h6 class="text-muted">My Grades</h6>
+                <h2 class="fw-bold">@Model.TotalGrades</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card section-card">
+    <div class="card-body p-4">
+        <h5 class="fw-bold">Student Information</h5>
+        <p class="text-muted mb-0">
+            View your student profile, enrolled courses,
+            academic performance, and enrollment information.
+        </p>
+    </div>
+</div>
