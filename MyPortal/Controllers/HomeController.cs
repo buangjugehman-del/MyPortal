@@ -1,32 +1,33 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using MyPortal.Models;
+using Microsoft.EntityFrameworkCore;
+using MyPortal.Data;
+using MyPortal.ViewModels;
 
 namespace MyPortal.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+        private readonly ApplicationDbContext _context;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ApplicationDbContext context)
         {
-            _logger = logger;
+            _context = context;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
-        }
+            var dashboard = new DashboardViewModel
+            {
+                TotalStudents = await _context.Students.CountAsync(),
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+                TotalCourses = await _context.Courses.CountAsync(),
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+                TotalEnrollments = await _context.Enrollments.CountAsync(),
+
+                TotalGrades = await _context.Grades.CountAsync()
+            };
+
+            return View(dashboard);
         }
     }
 }
