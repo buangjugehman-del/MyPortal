@@ -1,0 +1,81 @@
+﻿@model List<MyPortal.Models.Enrollment>
+
+@{
+    ViewData["Title"] = "Enrollment Management";
+    ViewData["ActivePage"] = "Enrollments";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold">Enrollment Management</h2>
+        <p class="text-muted">View and manage student course enrollments.</p>
+    </div>
+
+    <a href="/Enrollments/Create" class="btn btn-primary">
+        + Enroll Student
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+<div class="card section-card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student Number</th>
+                        <th>Student Name</th>
+                        <th>Course Code</th>
+                        <th>Course Name</th>
+                        <th>Academic Year</th>
+                        <th>Term</th>
+                        <th>Status</th>
+                        <th>Date Enrolled</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var enrollment in Model)
+                        {
+                            <tr>
+                                <td>@enrollment.Student?.StudentNumber</td>
+                                <td>@enrollment.Student?.FullName</td>
+                                <td>@enrollment.Course?.Code</td>
+                                <td>@enrollment.Course?.Name</td>
+                                <td>@enrollment.AcademicYear</td>
+                                <td>@enrollment.Term</td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        @enrollment.Status
+                                    </span>
+                                </td>
+                                <td>@enrollment.EnrolledAt.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No enrollment records found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-muted">
+            Total Enrollments: <strong>@Model.Count</strong>
+        </div>
+    </div>
+</div>

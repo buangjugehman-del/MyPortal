@@ -59,6 +59,7 @@
                         <th>Contact Number</th>
                         <th>Program</th>
                         <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -78,13 +79,19 @@
                                         @student.Status
                                     </span>
                                 </td>
+                                <td>
+                                    <a href="/Students/Edit/@student.Id"
+                                       class="btn btn-sm btn-warning">
+                                        Edit
+                                    </a>
+                                </td>
                             </tr>
                         }
                     }
                     else
                     {
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">
+                            <td colspan="7" class="text-center text-muted py-4">
                                 No student records found.
                             </td>
                         </tr>

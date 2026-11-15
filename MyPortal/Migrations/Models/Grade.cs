@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 
 namespace MyPortal.Models
 {
@@ -11,9 +12,11 @@ namespace MyPortal.Models
 
         public Enrollment? Enrollment { get; set; }
 
-        public string Period { get; set; } = "Final";
+        [Required]
+        public string Period { get; set; } = "Midterm";
 
-        [Range(0, 100)]
+        [Range(1.0, 5.0,
+            ErrorMessage = "Grade must be between 1.0 and 5.0.")]
         public decimal Score { get; set; }
 
         public string? Remarks { get; set; }

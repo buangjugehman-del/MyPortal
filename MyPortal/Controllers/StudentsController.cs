@@ -7,7 +7,7 @@ using MyPortal.Models;
 
 namespace MyPortal.Controllers
 {
-    [Authorize(Roles = "Registrar")]
+    [Authorize(Roles = "Admin,Registrar")]
     public class StudentsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -72,5 +72,66 @@ namespace MyPortal.Controllers
 
             return View(student);
         }
+    
+    
+        // Display the Edit Student form
+        public async Task<IActionResult> Edit(int id)
+        {
+            var student = await _context.Students.FindAsync(id);
+
+            if (student == null)
+            {
+                return NotFound();
+            }
+
+            return View(student);
+        }
+
+        // Save changes to an existing student record
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Student student)
+        {
+            if (id != student.Id)
+            {
+                return NotFound();
+            }
+
+            if (await _context.Students.AnyAsync(s =>
+                s.StudentNumber == student.StudentNumber &&
+                s.Id != student.Id))
+            {
+                ModelState.AddModelError(
+                    "StudentNumber",
+                    "This student number already exists.");
+            }
+
+            if (ModelState.IsValid)
+            {
+                var existingStudent = await _context.Students.FindAsync(id);
+
+                if (existingStudent == null)
+                {
+                    return NotFound();
+                }
+
+                existingStudent.StudentNumber = student.StudentNumber;
+                existingStudent.FirstName = student.FirstName;
+                existingStudent.LastName = student.LastName;
+                existingStudent.Email = student.Email;
+                existingStudent.ContactNumber = student.ContactNumber;
+                existingStudent.Program = student.Program;
+                existingStudent.Status = student.Status;
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = "Student updated successfully.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(student);
+        }
+
     }
 }

@@ -1,0 +1,91 @@
+﻿@model MyPortal.Models.Grade
+
+@{
+    ViewData["Title"] = "Add Grade";
+    ViewData["ActivePage"] = "Grades";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Add Student Grade</h2>
+    <p class="text-muted">Record the academic performance of an enrolled student.</p>
+</div>
+
+<div class="card section-card">
+    <div class="card-body">
+
+        <form asp-action="Create" method="post">
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="EnrollmentId" class="form-label">
+                    Student and Course
+                </label>
+
+                <select asp-for="EnrollmentId"
+                        asp-items="ViewBag.Enrollments"
+                        class="form-select">
+                    <option value="">-- Select Student Enrollment --</option>
+                </select>
+
+                <span asp-validation-for="EnrollmentId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Period" class="form-label">
+                    Grading Period
+                </label>
+
+                <select asp-for="Period" class="form-select">
+                    <option value="Midterm">Midterm</option>
+                    <option value="Final">Final</option>
+                </select>
+
+                <span asp-validation-for="Period" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Score" class="form-label">
+                    Grade (1.0–5.0)
+                </label>
+
+                <input asp-for="Score"
+                       type="number"
+                       min="1.0"
+                       max="5.0"
+                       step="0.1"
+                       class="form-control"
+                       placeholder="Enter grade (e.g. 1.0)" />
+
+                <span asp-validation-for="Score" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Remarks" class="form-label">
+                    Remarks
+                </label>
+
+                <textarea asp-for="Remarks"
+                          class="form-control"
+                          rows="3"
+                          placeholder="Optional instructor remarks"></textarea>
+
+                <span asp-validation-for="Remarks" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Grade
+            </button>
+
+            <a href="/Grades/Index" class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
