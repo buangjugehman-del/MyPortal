@@ -4,10 +4,14 @@ using MyPortal.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 // Database connection
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-
+// Supabase PostgreSQL database connection
+builder.Services.AddDbContext<PostgreSqlDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("SupabaseConnection"),
+        npgsqlOptions =>
+            npgsqlOptions.MigrationsHistoryTable(
+                "__EFMigrationsHistory",
+                "public")));
 // Identity configuration
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
@@ -23,7 +27,7 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     options.Lockout.DefaultLockoutTimeSpan =
         TimeSpan.FromMinutes(15);
 })
-.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddEntityFrameworkStores<PostgreSqlDbContext>()
 .AddDefaultTokenProviders();
 
 // Login and access-denied pages
@@ -32,10 +36,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
-
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

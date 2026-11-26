@@ -7,9 +7,9 @@ namespace MyPortal.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly PostgreSqlDbContext _context;
 
-        public HomeController(ApplicationDbContext context)
+        public HomeController(PostgreSqlDbContext context)
         {
             _context = context;
         }

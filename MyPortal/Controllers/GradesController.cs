@@ -11,9 +11,9 @@ namespace MyPortal.Controllers
     [Authorize(Roles = "Registrar")]
     public class GradesController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly PostgreSqlDbContext _context;
 
-        public GradesController(ApplicationDbContext context)
+        public GradesController(PostgreSqlDbContext context)
         {
             _context = context;
         }

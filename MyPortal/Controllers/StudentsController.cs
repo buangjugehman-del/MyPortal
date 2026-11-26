@@ -10,9 +10,9 @@ namespace MyPortal.Controllers
     [Authorize(Roles = "Admin,Registrar")]
     public class StudentsController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly PostgreSqlDbContext _context;
 
-        public StudentsController(ApplicationDbContext context)
+        public StudentsController(PostgreSqlDbContext context)
         {
             _context = context;
         }

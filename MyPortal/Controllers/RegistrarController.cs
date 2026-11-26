@@ -9,9 +9,9 @@ namespace MyPortal.Controllers
     [Authorize(Roles = "Registrar")]
     public class RegistrarController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly PostgreSqlDbContext _context;
 
-        public RegistrarController(ApplicationDbContext context)
+        public RegistrarController(PostgreSqlDbContext context)
         {
             _context = context;
         }

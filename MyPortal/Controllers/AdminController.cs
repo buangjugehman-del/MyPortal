@@ -10,9 +10,9 @@ namespace MyPortal.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly PostgreSqlDbContext _context;
 
-        public AdminController(ApplicationDbContext context)
+        public AdminController(PostgreSqlDbContext context)
         {
             _context = context;
         }
