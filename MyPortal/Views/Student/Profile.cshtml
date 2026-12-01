@@ -1,0 +1,136 @@
+﻿@model MyPortal.Models.Student
+
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "My Profile";
+    ViewData["ActivePage"] = "Profile";
+}
+
+<div class="container-fluid">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-4">
+        <h2 class="page-heading">My Profile</h2>
+
+        <p class="text-muted">
+            View your personal and academic information.
+        </p>
+
+        <a asp-controller="Student"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- STUDENT PROFILE -->
+    <div class="card section-card">
+        <div class="card-body p-4">
+
+            <!-- STUDENT INFORMATION HEADER -->
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:65px; height:65px; background:#EEF2FF; color:#4F46E5; font-size:30px;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+
+                <div>
+                    <h4 class="fw-bold mb-1">@Model.FullName</h4>
+
+                    <span class="text-muted">
+                        Student Number: @Model.StudentNumber
+                    </span>
+                </div>
+            </div>
+
+            <hr />
+
+            <!-- PERSONAL INFORMATION -->
+            <h5 class="fw-bold mb-4">
+                <i class="bi bi-person-vcard me-2 text-primary"></i>
+                Personal Information
+            </h5>
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <label class="text-muted small">First Name</label>
+                    <div class="fw-semibold">
+                        @Model.FirstName
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">Last Name</label>
+                    <div class="fw-semibold">
+                        @Model.LastName
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">Email Address</label>
+                    <div class="fw-semibold">
+                        @(Model.Email ?? "Not provided")
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">Contact Number</label>
+                    <div class="fw-semibold">
+                        @(Model.ContactNumber ?? "Not provided")
+                    </div>
+                </div>
+
+            </div>
+
+            <hr class="my-4" />
+
+            <!-- ACADEMIC INFORMATION -->
+            <h5 class="fw-bold mb-4">
+                <i class="bi bi-mortarboard-fill me-2 text-primary"></i>
+                Academic Information
+            </h5>
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <label class="text-muted small">Program</label>
+                    <div class="fw-semibold">
+                        @(Model.Program ?? "Not assigned")
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small">Student Status</label>
+
+                    <div>
+                        @if (Model.Status == "Active")
+                        {
+                            <span class="badge bg-success">
+                                Active
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                @Model.Status
+                            </span>
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- INFORMATION NOTE -->
+    <div class="mt-3">
+        <small class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            For corrections to your student information, please contact the Registrar.
+        </small>
+    </div>
+
+</div>

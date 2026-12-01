@@ -1,0 +1,72 @@
+﻿@model List<MyPortal.Models.ClassOffering>
+
+@{
+    ViewData["Title"] = "My Classes";
+    ViewData["ActivePage"] = "MyClasses";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">My Classes</h2>
+    <p class="text-muted">
+        View the class offerings assigned to you.
+    </p>
+</div>
+
+<div class="card section-card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Course Code</th>
+                        <th>Course Name</th>
+                        <th>Section</th>
+                        <th>Academic Year</th>
+                        <th>Term</th>
+                        <th>Enrolled Students</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var classOffering in Model)
+                        {
+                            <tr>
+                                <td>@classOffering.Course?.Code</td>
+                                <td>@classOffering.Course?.Name</td>
+                                <td>@classOffering.Section</td>
+                                <td>@classOffering.AcademicYear</td>
+                                <td>@classOffering.Term</td>
+                                <td>
+                                    @classOffering.Enrollments.Count(
+                                    e => e.Status == "Enrolled")
+                        </td>
+                        <td>
+                            <a asp-controller="Instructor"
+                               asp-action="ClassRoster"
+                               asp-route-id="@classOffering.Id"
+                               class="btn btn-sm btn-primary">
+                                <i class="bi bi-people-fill"></i>
+                                View Students
+                            </a>
+                        </td>
+                    </tr>
+                                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7"
+                                class="text-center text-muted py-4">
+                                No active classes assigned to you.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

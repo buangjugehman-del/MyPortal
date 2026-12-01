@@ -1,0 +1,92 @@
+﻿@model List<MyPortal.Models.Enrollment>
+
+@{
+    ViewData["Title"] = "Class Roster";
+    ViewData["ActivePage"] = "MyClasses";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+
+    var classOffering = ViewBag.ClassOffering
+        as MyPortal.Models.ClassOffering;
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold">Class Roster</h2>
+
+    <p class="text-muted">
+        @classOffering?.Course?.Code -
+        @classOffering?.Course?.Name |
+        Section @classOffering?.Section
+    </p>
+
+    <p class="text-muted">
+        Academic Year: @classOffering?.AcademicYear |
+        @classOffering?.Term
+    </p>
+</div>
+
+<div class="card section-card">
+    <div class="card-body">
+
+        <h5 class="fw-bold mb-3">Enrolled Students</h5>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student Number</th>
+                        <th>Student Name</th>
+                        <th>Status</th>
+                        <th>Date Enrolled</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var enrollment in Model)
+                        {
+                            <tr>
+                                <td>
+                                    @enrollment.Student?.StudentNumber
+                                </td>
+
+                                <td>
+                                    @enrollment.Student?.FullName
+                                </td>
+
+                                <td>
+                                    <span class="badge bg-success">
+                                        @enrollment.Status
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @enrollment.EnrolledAt.ToLocalTime().ToString("MMM dd, yyyy")
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4"
+                                class="text-center text-muted py-4">
+                                No students enrolled in this class yet.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-muted">
+            Total Students: <strong>@Model.Count</strong>
+        </div>
+
+        <a asp-action="MyClasses"
+           class="btn btn-secondary mt-3">
+            Back to My Classes
+        </a>
+
+    </div>
+</div>

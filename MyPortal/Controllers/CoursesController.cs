@@ -1,4 +1,5 @@
 ﻿
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -59,8 +60,29 @@ namespace MyPortal.Controllers
 
             if (ModelState.IsValid)
             {
+                var actorUserId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(actorUserId))
+                {
+                    return Forbid();
+                }
+
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
+
                 _context.Courses.Add(course);
                 await _context.SaveChangesAsync();
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Create",
+                    course.Id.ToString(),
+                    $"Created course {course.Code} - {course.Name}."));
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
 
                 TempData["Success"] = "Course added successfully.";
 
@@ -110,12 +132,31 @@ namespace MyPortal.Controllers
                     return NotFound();
                 }
 
+                var actorUserId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(actorUserId))
+                {
+                    return Forbid();
+                }
+
                 existingCourse.Code = course.Code;
                 existingCourse.Name = course.Name;
                 existingCourse.Units = course.Units;
                 existingCourse.IsActive = course.IsActive;
 
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Update",
+                    existingCourse.Id.ToString(),
+                    $"Updated course information for {existingCourse.Code} - {existingCourse.Name}."));
+
                 await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
 
                 TempData["Success"] = "Course updated successfully.";
 
@@ -137,9 +178,32 @@ namespace MyPortal.Controllers
                 return NotFound();
             }
 
-            course.IsActive = !course.IsActive;
+            var actorUserId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(actorUserId))
+            {
+                return Forbid();
+            }
+
+            var newStatus = !course.IsActive;
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            course.IsActive = newStatus;
+
+            _context.AuditLogs.Add(CreateAuditLog(
+                actorUserId,
+                newStatus ? "Activate" : "Deactivate",
+                course.Id.ToString(),
+                newStatus
+                    ? $"Activated course {course.Code} - {course.Name}."
+                    : $"Deactivated course {course.Code} - {course.Name}."));
 
             await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
 
             TempData["Success"] = course.IsActive
                 ? "Course activated successfully."
@@ -148,5 +212,22 @@ namespace MyPortal.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // Create an audit log record
+        private AuditLog CreateAuditLog(
+            string actorUserId,
+            string action,
+            string entityId,
+            string changeMetadata)
+        {
+            return new AuditLog
+            {
+                ActorUserId = actorUserId,
+                Action = action,
+                EntityType = "Course",
+                EntityId = entityId,
+                Timestamp = DateTime.UtcNow,
+                ChangeMetadata = changeMetadata
+            };
+        }
     }
 }

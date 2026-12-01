@@ -5,11 +5,6 @@
     ViewData["ActivePage"] = "UserManagement";
     Layout = "~/Views/Shared/_DashboardLayout.cshtml";
 }
-<div class="mb-4 text-end">
-    <a href="/UserManagement/Create" class="btn btn-primary">
-        + Add User
-    </a>
-</div>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
@@ -18,7 +13,35 @@
             View and manage MyPortal user accounts.
         </p>
     </div>
+
+    <a asp-controller="UserManagement"
+       asp-action="Create"
+       class="btn btn-primary">
+        + Add User
+    </a>
 </div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close"></button>
+    </div>
+}
 
 <div class="card section-card">
     <div class="card-body p-4">
@@ -38,8 +61,10 @@
                         <th>Email Address</th>
                         <th>Role</th>
                         <th>Account Status</th>
+                        <th class="text-center">Actions</th>
                     </tr>
                 </thead>
+
                 <tbody>
                     @if (Model.Any())
                     {
@@ -47,19 +72,92 @@
                         {
                             <tr>
                                 <td>@user.Email</td>
+
                                 <td>
                                     <span class="badge bg-primary">
                                         @user.Roles
                                     </span>
                                 </td>
+
                                 <td>
                                     @if (user.IsActive)
                                     {
-                                        <span class="badge bg-success">Active</span>
+                                        <span class="badge bg-success">
+                                            Active
+                                        </span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-danger">Locked</span>
+                                        <span class="badge bg-danger">
+                                            Deactivated
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (user.Roles != "Admin")
+                                    {
+                                        <div class="d-flex flex-column gap-2">
+
+                                            <form asp-controller="UserManagement"
+                                                  asp-action="ChangeRole"
+                                                  asp-route-id="@user.Id"
+                                                  method="post"
+                                                  class="d-flex gap-2">
+
+                                                <select name="role"
+                                                        class="form-select form-select-sm"
+                                                        required>
+                                                    <option value="Registrar"
+                                                            selected="@(user.Role == "Registrar")">
+                                                        Registrar
+                                                    </option>
+
+                                                    <option value="Instructor"
+                                                            selected="@(user.Role == "Instructor")">
+                                                        Instructor
+                                                    </option>
+
+                                                    <option value="Student"
+                                                            selected="@(user.Role == "Student")">
+                                                        Student
+                                                    </option>
+                                                </select>
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-primary">
+                                                    Save Role
+                                                </button>
+                                            </form>
+
+                                            @if (user.IsActive)
+                                            {
+                                                <form asp-controller="UserManagement"
+                                                      asp-action="Deactivate"
+                                                      asp-route-id="@user.Id"
+                                                      method="post">
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger">
+                                                        Deactivate
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="UserManagement"
+                                                      asp-action="Activate"
+                                                      asp-route-id="@user.Id"
+                                                      method="post">
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success">
+                                                        Activate
+                                                    </button>
+                                                </form>
+                                            }
+
+                                        </div>
                                     }
                                 </td>
                             </tr>
@@ -68,7 +166,8 @@
                     else
                     {
                         <tr>
-                            <td colspan="3" class="text-center text-muted py-4">
+                            <td colspan="4"
+                                class="text-center text-muted py-4">
                                 No registered users found.
                             </td>
                         </tr>
@@ -78,7 +177,7 @@
         </div>
 
         <small class="text-muted">
-            This page currently provides a read-only list of registered accounts.
+            Administrators can manage non-Admin user roles and account status.
         </small>
 
     </div>

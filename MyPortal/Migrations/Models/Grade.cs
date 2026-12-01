@@ -21,6 +21,14 @@ namespace MyPortal.Models
 
         public string? Remarks { get; set; }
 
+        // Grade recording information
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public string? RecordedByUserId { get; set; }
+
+        // Grade update information
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+        public string? UpdatedByUserId { get; set; }
     }
 }

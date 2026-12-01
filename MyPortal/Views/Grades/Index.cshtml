@@ -74,15 +74,18 @@
                                             Edit
                                         </a>
 
-                                        <form asp-action="Delete"
-                                              asp-route-id="@grade.Id"
-                                              method="post"
-                                              onsubmit="return confirm('Are you sure you want to delete this grade record? This action cannot be undone.');">
+                                        @if (User.IsInRole("Registrar"))
+                                        {
+                                            <form asp-action="Delete"
+                                                  asp-route-id="@grade.Id"
+                                                  method="post"
+                                                  onsubmit="return confirm('Are you sure you want to delete this grade record? This action cannot be undone.');">
 
-                                            <button type="submit" class="btn btn-sm btn-danger">
-                                                Delete
-                                            </button>
-                                        </form>
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        }
                                     </div>
                                 </td>
                             </tr>

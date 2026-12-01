@@ -23,6 +23,7 @@
             --background: #F5F7FC;
             --text: #1E293B;
             --sidebar-width: 88px;
+            --sidebar-expanded-width: 240px;
         }
 
         * {
@@ -51,10 +52,14 @@
             padding: 22px 12px;
             z-index: 1000;
             box-shadow: 4px 0 20px rgba(23, 37, 84, 0.08);
+            transition: width 0.3s ease;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
         .sidebar-brand {
             width: 48px;
+            min-width: 48px;
             height: 48px;
             border-radius: 15px;
             background: linear-gradient(135deg, #4F46E5, #8B5CF6);
@@ -79,16 +84,32 @@
 
         .sidebar-link {
             width: 54px;
+            min-width: 54px;
             height: 54px;
             display: flex;
             justify-content: center;
             align-items: center;
+            gap: 14px;
+            padding: 0 16px;
             border-radius: 14px;
             color: #CBD5E1;
             font-size: 21px;
             text-decoration: none;
-            transition: all .2s ease;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            flex-shrink: 0;
         }
+
+            .sidebar-link::after {
+                content: attr(data-label);
+                font-size: 14px;
+                font-weight: 500;
+                opacity: 0;
+                max-width: 0;
+                overflow: hidden;
+                transition: opacity 0.2s ease, max-width 0.3s ease;
+            }
 
             .sidebar-link:hover {
                 color: white;
@@ -116,6 +137,38 @@
                 background: #DC2626;
                 color: white;
             }
+
+        /* SIDEBAR HOVER EXPANSION */
+
+        @@media (min-width: 769px) {
+            .sidebar:hover {
+                width: var(--sidebar-expanded-width);
+                align-items: stretch;
+            }
+
+                .sidebar:hover .sidebar-brand {
+                    align-self: flex-start;
+                    margin-left: 15px;
+                }
+
+                .sidebar:hover .sidebar-nav {
+                    align-items: stretch;
+                }
+
+                .sidebar:hover .sidebar-link {
+                    width: 100%;
+                    justify-content: flex-start;
+                }
+
+                    .sidebar:hover .sidebar-link::after {
+                        opacity: 1;
+                        max-width: 160px;
+                    }
+
+                .sidebar:hover .sidebar-bottom .sidebar-link {
+                    width: 100%;
+                }
+        }
 
         /* MAIN AREA */
 
@@ -327,10 +380,13 @@
             .sidebar {
                 width: 100%;
                 height: auto;
+                min-height: 64px;
                 position: relative;
                 flex-direction: row;
                 justify-content: center;
+                align-items: center;
                 padding: 10px;
+                overflow: visible;
             }
 
             .sidebar-brand {
@@ -340,14 +396,21 @@
             .sidebar-nav {
                 flex-direction: row;
                 justify-content: center;
+                align-items: center;
                 flex-wrap: wrap;
                 gap: 5px;
             }
 
             .sidebar-link {
                 width: 42px;
+                min-width: 42px;
                 height: 42px;
+                padding: 0;
             }
+
+                .sidebar-link::after {
+                    display: none;
+                }
 
             .sidebar-bottom {
                 margin: 0;
@@ -392,77 +455,179 @@
 
         <nav class="sidebar-nav">
 
+            @* ADMIN NAVIGATION *@
             @if (User.IsInRole("Admin"))
             {
                 <a asp-controller="Admin"
                    asp-action="Index"
                    class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Dashboard" ? "active" : "")"
-                   title="Dashboard"
+                   data-label="Dashboard"
                    aria-label="Dashboard">
                     <i class="bi bi-house-door-fill"></i>
                 </a>
+
+                <a asp-controller="Students"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Students" ? "active" : "")"
+                   data-label="Students"
+                   aria-label="Students">
+                    <i class="bi bi-people-fill"></i>
+                </a>
+
+                <a asp-controller="Courses"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Courses" ? "active" : "")"
+                   data-label="Courses"
+                   aria-label="Courses">
+                    <i class="bi bi-book-half"></i>
+                </a>
+
+                <a asp-controller="Enrollments"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Enrollments" ? "active" : "")"
+                   data-label="Enrollments"
+                   aria-label="Enrollments">
+                    <i class="bi bi-clipboard-check-fill"></i>
+                </a>
+
+                <a asp-controller="Grades"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Grades" ? "active" : "")"
+                   data-label="Grades"
+                   aria-label="Grades">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </a>
+
+                <a asp-controller="UserManagement"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "UserManagement" ? "active" : "")"
+                   data-label="User Management"
+                   aria-label="User Management">
+                    <i class="bi bi-person-gear"></i>
+                </a>
+
+                @* AUDIT LOGS - ADMIN ONLY *@
+                <a asp-controller="AuditLogs"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "AuditLogs" ? "active" : "")"
+                   data-label="Audit Logs"
+                   aria-label="Audit Logs">
+                    <i class="bi bi-clock-history"></i>
+                </a>
+
+                <a href="#"
+                   class="sidebar-link"
+                   data-label="Reports"
+                   aria-label="Reports">
+                    <i class="bi bi-bar-chart-fill"></i>
+                </a>
             }
+
+            @* REGISTRAR NAVIGATION *@
             else if (User.IsInRole("Registrar"))
             {
                 <a asp-controller="Registrar"
                    asp-action="Index"
                    class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Dashboard" ? "active" : "")"
-                   title="Dashboard"
+                   data-label="Dashboard"
                    aria-label="Dashboard">
                     <i class="bi bi-house-door-fill"></i>
                 </a>
+
+                <a asp-controller="Students"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Students" ? "active" : "")"
+                   data-label="Students"
+                   aria-label="Students">
+                    <i class="bi bi-people-fill"></i>
+                </a>
+
+                <a asp-controller="Courses"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Courses" ? "active" : "")"
+                   data-label="Courses"
+                   aria-label="Courses">
+                    <i class="bi bi-book-half"></i>
+                </a>
+
+                <a asp-controller="ClassOfferings"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "ClassOfferings" ? "active" : "")"
+                   data-label="Class Offerings"
+                   aria-label="Class Offerings">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </a>
+
+                <a asp-controller="Enrollments"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Enrollments" ? "active" : "")"
+                   data-label="Enrollments"
+                   aria-label="Enrollments">
+                    <i class="bi bi-clipboard-check-fill"></i>
+                </a>
             }
 
-            <a href="/Students/Index"
-               class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Students" ? "active" : "")"
-               title="Students"
-               aria-label="Students">
-                <i class="bi bi-people-fill"></i>
-            </a>
-
-            <a href="/Courses/Index"
-               class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Courses" ? "active" : "")"
-               title="Courses"
-               aria-label="Courses">
-                <i class="bi bi-book-half"></i>
-            </a>
-
-            <a href="/Enrollments/Index"
-               class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Enrollments" ? "active" : "")"
-               title="Enrollments"
-               aria-label="Enrollments">
-                <i class="bi bi-clipboard-check-fill"></i>
-            </a>
-
-            <a href="/Grades/Index"
-               class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Grades" ? "active" : "")"
-               title="Grades"
-               aria-label="Grades">
-                <i class="bi bi-mortarboard-fill"></i>
-            </a>
-
-            @if (User.IsInRole("Admin"))
+            @* INSTRUCTOR NAVIGATION *@
+            else if (User.IsInRole("Instructor"))
             {
-                <a asp-controller="UserManagement"
+                <a asp-controller="Instructor"
                    asp-action="Index"
-                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "UserManagement" ? "active" : "")"
-                   title="User Management"
-                   aria-label="User Management">
-                    <i class="bi bi-person-gear"></i>
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Dashboard" ? "active" : "")"
+                   data-label="Dashboard"
+                   aria-label="Dashboard">
+                    <i class="bi bi-house-door-fill"></i>
                 </a>
 
-                <a href="#"
-                   class="sidebar-link"
-                   title="Reports"
-                   aria-label="Reports">
-                    <i class="bi bi-bar-chart-fill"></i>
+                <a asp-controller="Instructor"
+                   asp-action="MyClasses"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "MyClasses" ? "active" : "")"
+                   data-label="My Classes"
+                   aria-label="My Classes">
+                    <i class="bi bi-journal-bookmark-fill"></i>
                 </a>
 
-                <a href="#"
-                   class="sidebar-link"
-                   title="Settings"
-                   aria-label="Settings">
-                    <i class="bi bi-gear-fill"></i>
+                <a asp-controller="Grades"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Grades" ? "active" : "")"
+                   data-label="Grades"
+                   aria-label="Grades">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </a>
+            }
+
+            @* STUDENT NAVIGATION *@
+            else if (User.IsInRole("Student"))
+            {
+                <a asp-controller="Student"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Dashboard" ? "active" : "")"
+                   data-label="Dashboard"
+                   aria-label="Dashboard">
+                    <i class="bi bi-house-door-fill"></i>
+                </a>
+
+                <a asp-controller="Student"
+                   asp-action="Profile"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Profile" ? "active" : "")"
+                   data-label="My Profile"
+                   aria-label="My Profile">
+                    <i class="bi bi-person-fill"></i>
+                </a>
+
+                <a asp-controller="Student"
+                   asp-action="Enrollments"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "MyEnrollments" ? "active" : "")"
+                   data-label="My Enrollments"
+                   aria-label="My Enrollments">
+                    <i class="bi bi-clipboard-check-fill"></i>
+                </a>
+
+                <a asp-controller="Student"
+                   asp-action="Grades"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "MyGrades" ? "active" : "")"
+                   data-label="My Grades"
+                   aria-label="My Grades">
+                    <i class="bi bi-mortarboard-fill"></i>
                 </a>
             }
 
@@ -475,7 +640,7 @@
 
                 <button type="submit"
                         class="sidebar-link logout"
-                        title="Sign Out"
+                        data-label="Sign Out"
                         aria-label="Sign Out">
                     <i class="bi bi-box-arrow-left"></i>
                 </button>

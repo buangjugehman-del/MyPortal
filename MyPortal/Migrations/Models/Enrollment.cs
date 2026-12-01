@@ -16,6 +16,10 @@ namespace MyPortal.Models
 
         public Course? Course { get; set; }
 
+        public int? ClassOfferingId { get; set; }
+
+        public ClassOffering? ClassOffering { get; set; }
+
         public string AcademicYear { get; set; } = "2026-2027";
 
         public string Term { get; set; } = "1st Semester";

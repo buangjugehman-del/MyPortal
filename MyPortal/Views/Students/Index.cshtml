@@ -75,15 +75,47 @@
                                 <td>@student.ContactNumber</td>
                                 <td>@student.Program</td>
                                 <td>
-                                    <span class="badge bg-success">
-                                        @student.Status
-                                    </span>
+                                    @if (student.Status == "Active")
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    }
                                 </td>
                                 <td>
                                     <a href="/Students/Edit/@student.Id"
                                        class="btn btn-sm btn-warning">
                                         Edit
                                     </a>
+
+                                    @if (student.Status == "Active")
+                                    {
+                                        <form asp-controller="Students"
+                                              asp-action="Deactivate"
+                                              asp-route-id="@student.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Deactivate this student?');">
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                Deactivate
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Students"
+                                              asp-action="Reactivate"
+                                              asp-route-id="@student.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Reactivate this student?');">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                Reactivate
+                                            </button>
+                                        </form>
+                                    }
                                 </td>
                             </tr>
                         }

@@ -58,12 +58,14 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="Score" class="form-label">
+                <label for="Score" class="form-label">
                     Grade (1.0–5.0)
                 </label>
 
-                <input asp-for="Score"
-                       type="number"
+                <input type="number"
+                       id="Score"
+                       name="Score"
+                       value="@Model.Score.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)"
                        min="1.0"
                        max="5.0"
                        step="0.1"

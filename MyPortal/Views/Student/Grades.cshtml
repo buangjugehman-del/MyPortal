@@ -1,0 +1,122 @@
+﻿@model IEnumerable<MyPortal.Models.Grade>
+
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "My Grades";
+    ViewData["ActivePage"] = "MyGrades";
+
+    var gradeGroups = Model
+        .GroupBy(g => g.EnrollmentId)
+        .ToList();
+}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h2 class="page-heading">My Grades</h2>
+
+        <p class="text-muted">
+            View your recorded academic grades and results.
+        </p>
+
+        <a asp-controller="Student"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="card section-card">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-4">
+                <i class="bi bi-mortarboard-fill me-2 text-primary"></i>
+                Academic Grade Records
+            </h5>
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-journal-x text-muted"
+                       style="font-size: 48px;"></i>
+
+                    <h5 class="mt-3">No Grades Available</h5>
+
+                    <p class="text-muted mb-0">
+                        Your grades will appear here once they have been recorded.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Academic Year</th>
+                                <th>Term</th>
+                                <th>Midterm</th>
+                                <th>Final</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var group in gradeGroups)
+                            {
+                                var enrollment = group.First().Enrollment;
+
+                                var midterm = group.FirstOrDefault(
+                                g => g.Period == "Midterm");
+
+                                var final = group.FirstOrDefault(
+                                g => g.Period == "Final");
+
+                                <tr>
+                                    <td>
+                                        @(enrollment?.Course?.Code ?? "N/A")
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @(enrollment?.Course?.Name ?? "N/A")
+                                    </td>
+
+                                    <td>
+                                        @(enrollment?.AcademicYear ?? "N/A")
+                                    </td>
+
+                                    <td>
+                                        @(enrollment?.Term ?? "N/A")
+                                    </td>
+
+                                    <td>
+                                        @(midterm != null
+                                                                        ? midterm.Score.ToString("0.0")
+                                                                        : "—")
+                                                                          </td>
+
+                                    <td>
+                                        @(final != null
+                                                                        ? final.Score.ToString("0.0")
+                                                                        : "—")
+                            </td>
+                        </tr>
+                                                }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Grades are displayed according to the records entered by your instructor or registrar.
+                    </small>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

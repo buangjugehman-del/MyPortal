@@ -1,4 +1,5 @@
 ﻿
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -62,8 +63,30 @@ namespace MyPortal.Controllers
 
             if (ModelState.IsValid)
             {
+                var actorUserId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(actorUserId))
+                {
+                    return Forbid();
+                }
+
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
+
                 _context.Students.Add(student);
                 await _context.SaveChangesAsync();
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Create",
+                    "Student",
+                    student.Id.ToString(),
+                    "Created a student record."));
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
 
                 TempData["Success"] = "Student added successfully.";
 
@@ -72,8 +95,7 @@ namespace MyPortal.Controllers
 
             return View(student);
         }
-    
-    
+
         // Display the Edit Student form
         public async Task<IActionResult> Edit(int id)
         {
@@ -115,6 +137,14 @@ namespace MyPortal.Controllers
                     return NotFound();
                 }
 
+                var actorUserId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(actorUserId))
+                {
+                    return Forbid();
+                }
+
                 existingStudent.StudentNumber = student.StudentNumber;
                 existingStudent.FirstName = student.FirstName;
                 existingStudent.LastName = student.LastName;
@@ -122,6 +152,13 @@ namespace MyPortal.Controllers
                 existingStudent.ContactNumber = student.ContactNumber;
                 existingStudent.Program = student.Program;
                 existingStudent.Status = student.Status;
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Update",
+                    "Student",
+                    existingStudent.Id.ToString(),
+                    "Updated a student profile."));
 
                 await _context.SaveChangesAsync();
 
@@ -133,5 +170,101 @@ namespace MyPortal.Controllers
             return View(student);
         }
 
+        // Deactivate a student
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Deactivate(int id)
+        {
+            var student = await _context.Students.FindAsync(id);
+
+            if (student == null)
+            {
+                return NotFound();
+            }
+
+            var actorUserId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(actorUserId))
+            {
+                return Forbid();
+            }
+
+            if (student.Status != "Inactive")
+            {
+                student.Status = "Inactive";
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Deactivate",
+                    "Student",
+                    student.Id.ToString(),
+                    "Deactivated a student record."));
+
+                await _context.SaveChangesAsync();
+            }
+
+            TempData["Success"] = "Student deactivated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Reactivate a student
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reactivate(int id)
+        {
+            var student = await _context.Students.FindAsync(id);
+
+            if (student == null)
+            {
+                return NotFound();
+            }
+
+            var actorUserId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(actorUserId))
+            {
+                return Forbid();
+            }
+
+            if (student.Status != "Active")
+            {
+                student.Status = "Active";
+
+                _context.AuditLogs.Add(CreateAuditLog(
+                    actorUserId,
+                    "Reactivate",
+                    "Student",
+                    student.Id.ToString(),
+                    "Reactivated a student record."));
+
+                await _context.SaveChangesAsync();
+            }
+
+            TempData["Success"] = "Student reactivated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Create an audit log record
+        private AuditLog CreateAuditLog(
+            string actorUserId,
+            string action,
+            string entityType,
+            string entityId,
+            string changeMetadata)
+        {
+            return new AuditLog
+            {
+                ActorUserId = actorUserId,
+                Action = action,
+                EntityType = entityType,
+                EntityId = entityId,
+                Timestamp = DateTime.UtcNow,
+                ChangeMetadata = changeMetadata
+            };
+        }
     }
 }

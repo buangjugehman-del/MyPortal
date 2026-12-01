@@ -1,0 +1,95 @@
+﻿@model IEnumerable<MyPortal.Models.ClassOffering>
+
+@{
+    ViewData["Title"] = "Class Offerings";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Class Offerings</h2>
+            <p class="text-muted">
+                Manage classes, academic terms, sections, and instructor assignments.
+            </p>
+        </div>
+
+        <a asp-action="Create" class="btn btn-primary">
+            + Add Class Offering
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Instructor</th>
+                            <th>Academic Year</th>
+                            <th>Term</th>
+                            <th>Section</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var offering in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@offering.Course?.Code</strong>
+                                        <br />
+                                        <small class="text-muted">
+                                            @offering.Course?.Name
+                                        </small>
+                                    </td>
+                                    <td>
+                                        @(offering.Instructor?.Email
+                                                                        ?? offering.Instructor?.UserName
+                                                                        ?? "Not assigned")
+                            </td>
+                            <td>@offering.AcademicYear</td>
+                            <td>@offering.Term</td>
+                            <td>@offering.Section</td>
+                            <td>
+                                @(offering.Capacity?.ToString() ?? "Not set")
+                            </td>
+                            <td>
+                                @if (offering.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-action="Edit"
+                                           asp-route-id="@offering.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    No class offerings found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

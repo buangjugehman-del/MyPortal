@@ -1,10 +1,12 @@
 ﻿
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MyPortal.Data;
 using MyPortal.Models;
+using MyPortal.ViewModels;
 
 namespace MyPortal.Controllers
 {
@@ -24,6 +26,8 @@ namespace MyPortal.Controllers
             var enrollments = await _context.Enrollments
                 .Include(e => e.Student)
                 .Include(e => e.Course)
+                .Include(e => e.ClassOffering)
+                    .ThenInclude(co => co!.Course)
                 .OrderByDescending(e => e.EnrolledAt)
                 .ToListAsync();
 
@@ -33,89 +37,170 @@ namespace MyPortal.Controllers
         // Display the Add Enrollment form
         public async Task<IActionResult> Create()
         {
-            await LoadDropdowns();
-            return View();
+            var viewModel = new EnrollmentCreateViewModel();
+
+            await LoadDropdownsAsync(viewModel);
+
+            return View(viewModel);
         }
 
         // Save a new enrollment
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Enrollment enrollment)
+        public async Task<IActionResult> Create(
+            EnrollmentCreateViewModel viewModel)
         {
             var studentExists = await _context.Students
-                .AnyAsync(s => s.Id == enrollment.StudentId);
-
-            var course = await _context.Courses
-                .FirstOrDefaultAsync(c => c.Id == enrollment.CourseId);
+                .AnyAsync(s =>
+                    s.Id == viewModel.StudentId &&
+                    s.Status == "Active");
 
             if (!studentExists)
             {
-                ModelState.AddModelError("StudentId", "Please select a valid student.");
+                ModelState.AddModelError(
+                    nameof(viewModel.StudentId),
+                    "Please select a valid and active student.");
             }
 
-            if (course == null || !course.IsActive)
+            var offering = await _context.ClassOfferings
+                .Include(co => co.Course)
+                .FirstOrDefaultAsync(co =>
+                    co.Id == viewModel.ClassOfferingId &&
+                    co.IsActive &&
+                    co.Course != null &&
+                    co.Course.IsActive);
+
+            if (offering == null)
             {
-                ModelState.AddModelError("CourseId", "Please select an active course.");
+                ModelState.AddModelError(
+                    nameof(viewModel.ClassOfferingId),
+                    "Please select an active class offering with an active course.");
             }
 
-            if (await _context.Enrollments.AnyAsync(e =>
-                e.StudentId == enrollment.StudentId &&
-                e.CourseId == enrollment.CourseId &&
-                e.AcademicYear == enrollment.AcademicYear &&
-                e.Term == enrollment.Term))
+            if (offering != null && viewModel.StudentId.HasValue)
             {
-                ModelState.AddModelError("", "This student is already enrolled in this course for the selected academic year and term.");
+                var alreadyEnrolled = await _context.Enrollments
+                    .AnyAsync(e =>
+                        e.StudentId == viewModel.StudentId.Value &&
+                        e.ClassOfferingId == offering.Id);
+
+                if (alreadyEnrolled)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "This student is already enrolled in the selected class offering.");
+                }
+
+                if (offering.Capacity.HasValue)
+                {
+                    var enrolledCount = await _context.Enrollments
+                        .CountAsync(e =>
+                            e.ClassOfferingId == offering.Id &&
+                            e.Status == "Enrolled");
+
+                    if (enrolledCount >= offering.Capacity.Value)
+                    {
+                        ModelState.AddModelError(
+                            nameof(viewModel.ClassOfferingId),
+                            "This class offering has reached its enrollment capacity.");
+                    }
+                }
             }
 
-            if (ModelState.IsValid)
+            if (ModelState.IsValid && offering != null)
             {
-                enrollment.Status = "Enrolled";
-                enrollment.EnrolledAt = DateTime.UtcNow;
+                var actorUserId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrWhiteSpace(actorUserId))
+                {
+                    return Forbid();
+                }
+
+                var enrollment = new Enrollment
+                {
+                    StudentId = viewModel.StudentId!.Value,
+                    ClassOfferingId = offering.Id,
+                    CourseId = offering.CourseId,
+                    AcademicYear = offering.AcademicYear,
+                    Term = offering.Term,
+                    Status = "Enrolled",
+                    EnrolledAt = DateTime.UtcNow
+                };
+
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
 
                 _context.Enrollments.Add(enrollment);
+
                 await _context.SaveChangesAsync();
+
+                var auditLog = new AuditLog
+                {
+                    ActorUserId = actorUserId,
+                    Action = "Create",
+                    EntityType = "Enrollment",
+                    EntityId = enrollment.Id.ToString(),
+                    Timestamp = DateTime.UtcNow,
+                    ChangeMetadata =
+                        $"Enrolled student record ID {enrollment.StudentId} " +
+                        $"in class offering ID {offering.Id}."
+                };
+
+                _context.AuditLogs.Add(auditLog);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
 
                 TempData["Success"] = "Student enrolled successfully.";
 
                 return RedirectToAction(nameof(Index));
             }
 
-            await LoadDropdowns();
-            return View(enrollment);
+            await LoadDropdownsAsync(viewModel);
+
+            return View(viewModel);
         }
 
-        // Load student and active course dropdowns
-        private async Task LoadDropdowns()
+        // Load active students and class offerings
+        private async Task LoadDropdownsAsync(
+            EnrollmentCreateViewModel viewModel)
         {
             var students = await _context.Students
+                .Where(s => s.Status == "Active")
                 .OrderBy(s => s.LastName)
                 .ThenBy(s => s.FirstName)
                 .ToListAsync();
 
-            var courses = await _context.Courses
-                .Where(c => c.IsActive)
-                .OrderBy(c => c.Code)
+            var offerings = await _context.ClassOfferings
+                .Include(co => co.Course)
+                .Where(co =>
+                    co.IsActive &&
+                    co.Course != null &&
+                    co.Course.IsActive)
+                .OrderBy(co => co.Course!.Code)
+                .ThenBy(co => co.Section)
                 .ToListAsync();
 
-            ViewBag.Students = new SelectList(
-                students.Select(s => new
-                {
-                    s.Id,
-                    DisplayName = s.StudentNumber + " - " + s.FirstName + " " + s.LastName
-                }),
-                "Id",
-                "DisplayName"
-            );
+            viewModel.Students = students.Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.StudentNumber + " - " +
+                       s.FirstName + " " + s.LastName,
+                Selected = s.Id == viewModel.StudentId
+            }).ToList();
 
-            ViewBag.Courses = new SelectList(
-                courses.Select(c => new
-                {
-                    c.Id,
-                    DisplayName = c.Code + " - " + c.Name
-                }),
-                "Id",
-                "DisplayName"
-            );
+            viewModel.ClassOfferings = offerings.Select(co => new SelectListItem
+            {
+                Value = co.Id.ToString(),
+                Text = co.Course!.Code + " - " +
+                       co.Course.Name + " | Section " +
+                       co.Section + " | " +
+                       co.AcademicYear + " | " +
+                       co.Term,
+                Selected = co.Id == viewModel.ClassOfferingId
+            }).ToList();
         }
     }
 }

@@ -218,6 +218,87 @@ namespace MyPortal.PostgreSQLMigrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MyPortal.Models.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ActorUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChangeMetadata")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AuditLogs");
+                });
+
+            modelBuilder.Entity("MyPortal.Models.ClassOffering", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AcademicYear")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InstructorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorId");
+
+                    b.HasIndex("CourseId", "AcademicYear", "Term", "Section")
+                        .IsUnique();
+
+                    b.ToTable("ClassOfferings");
+                });
+
             modelBuilder.Entity("MyPortal.Models.Course", b =>
                 {
                     b.Property<int>("Id")
@@ -260,6 +341,9 @@ namespace MyPortal.PostgreSQLMigrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("ClassOfferingId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CourseId")
                         .HasColumnType("integer");
 
@@ -279,9 +363,11 @@ namespace MyPortal.PostgreSQLMigrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClassOfferingId");
+
                     b.HasIndex("CourseId");
 
-                    b.HasIndex("StudentId", "CourseId", "AcademicYear", "Term")
+                    b.HasIndex("StudentId", "ClassOfferingId")
                         .IsUnique();
 
                     b.ToTable("Enrollments");
@@ -295,11 +381,17 @@ namespace MyPortal.PostgreSQLMigrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("EnrollmentId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Period")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecordedByUserId")
                         .HasColumnType("text");
 
                     b.Property<string>("Remarks")
@@ -311,6 +403,9 @@ namespace MyPortal.PostgreSQLMigrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
@@ -417,8 +512,32 @@ namespace MyPortal.PostgreSQLMigrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MyPortal.Models.ClassOffering", b =>
+                {
+                    b.HasOne("MyPortal.Models.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+                });
+
             modelBuilder.Entity("MyPortal.Models.Enrollment", b =>
                 {
+                    b.HasOne("MyPortal.Models.ClassOffering", "ClassOffering")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("ClassOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MyPortal.Models.Course", "Course")
                         .WithMany("Enrollments")
                         .HasForeignKey("CourseId")
@@ -430,6 +549,8 @@ namespace MyPortal.PostgreSQLMigrations
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ClassOffering");
 
                     b.Navigation("Course");
 
@@ -445,6 +566,11 @@ namespace MyPortal.PostgreSQLMigrations
                         .IsRequired();
 
                     b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("MyPortal.Models.ClassOffering", b =>
+                {
+                    b.Navigation("Enrollments");
                 });
 
             modelBuilder.Entity("MyPortal.Models.Course", b =>

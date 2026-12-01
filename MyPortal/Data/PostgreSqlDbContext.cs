@@ -18,6 +18,8 @@ namespace MyPortal.Data
         public DbSet<Course> Courses { get; set; }
         public DbSet<Enrollment> Enrollments { get; set; }
         public DbSet<Grade> Grades { get; set; }
+        public DbSet<ClassOffering> ClassOfferings { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -35,15 +37,41 @@ namespace MyPortal.Data
                 .HasIndex(e => new
                 {
                     e.StudentId,
-                    e.CourseId,
-                    e.AcademicYear,
-                    e.Term
+                    e.ClassOfferingId
                 })
                 .IsUnique();
 
             builder.Entity<Grade>()
                 .Property(g => g.Score)
                 .HasPrecision(5, 2);
+
+            builder.Entity<Enrollment>()
+                .HasOne(e => e.ClassOffering)
+                .WithMany(co => co.Enrollments)
+                .HasForeignKey(e => e.ClassOfferingId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ClassOffering>()
+                .HasOne(co => co.Course)
+                .WithMany()
+                .HasForeignKey(co => co.CourseId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ClassOffering>()
+                .HasOne(co => co.Instructor)
+                .WithMany()
+                .HasForeignKey(co => co.InstructorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ClassOffering>()
+                .HasIndex(co => new
+                {
+                    co.CourseId,
+                    co.AcademicYear,
+                    co.Term,
+                    co.Section
+                })
+                .IsUnique();
         }
     }
 }

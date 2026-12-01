@@ -1,0 +1,122 @@
+﻿@model IEnumerable<MyPortal.Models.Enrollment>
+
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "My Enrollments";
+    ViewData["ActivePage"] = "MyEnrollments";
+}
+
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h2 class="page-heading">My Enrollments</h2>
+
+        <p class="text-muted">
+            View the courses you are currently enrolled in.
+        </p>
+
+        <a asp-controller="Student"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="card section-card">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-4">
+                <i class="bi bi-journal-bookmark-fill me-2 text-primary"></i>
+                Enrollment Records
+            </h5>
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-journal-x text-muted"
+                       style="font-size: 48px;"></i>
+
+                    <h5 class="mt-3">No Enrollments Found</h5>
+
+                    <p class="text-muted mb-0">
+                        You currently have no enrollment records.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Academic Year</th>
+                                <th>Term</th>
+                                <th>Section</th>
+                                <th>Date Enrolled</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var enrollment in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        @(enrollment.Course?.Code ?? "N/A")
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @(enrollment.Course?.Name ?? "N/A")
+                                    </td>
+
+                                    <td>
+                                        @enrollment.AcademicYear
+                                    </td>
+
+                                    <td>
+                                        @enrollment.Term
+                                    </td>
+
+                                    <td>
+                                        @(enrollment.ClassOffering?.Section ?? "N/A")
+                                    </td>
+
+                                    <td>
+                                        @enrollment.EnrolledAt.ToString("MMM dd, yyyy")
+                                    </td>
+
+                                    <td>
+                                        @if (enrollment.Status == "Enrolled")
+                                        {
+                                            <span class="badge bg-success">
+                                                Enrolled
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @enrollment.Status
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        These are your enrollment records maintained by the Registrar.
+                    </small>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>
