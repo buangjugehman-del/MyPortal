@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyPortal.Data;
 using MyPortal.Models;
+using MyPortal.Services;
 using MyPortal.ViewModels;
 using System.Security.Claims;
 
@@ -15,6 +16,8 @@ namespace MyPortal.Controllers
     {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly PostgreSqlDbContext _context;
+        private readonly EmailSender _emailSender;
+        private readonly EmailPinService _pinService;
 
         private readonly string[] _allowedRoles =
         {
@@ -25,10 +28,14 @@ namespace MyPortal.Controllers
 
         public UserManagementController(
             UserManager<IdentityUser> userManager,
-            PostgreSqlDbContext context)
+            PostgreSqlDbContext context,
+            EmailSender emailSender,
+            EmailPinService pinService)
         {
             _userManager = userManager;
             _context = context;
+            _emailSender = emailSender;
+            _pinService = pinService;
         }
 
         // Display all registered users
@@ -74,22 +81,17 @@ namespace MyPortal.Controllers
             {
                 ModelState.AddModelError(
                     "Role",
-                    "Invalid user role."
-                );
+                    "Invalid user role.");
             }
 
             if (!ModelState.IsValid)
-            {
                 return View(model);
-            }
 
             var actorUserId = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(actorUserId))
-            {
                 return Forbid();
-            }
 
             var user = new IdentityUser
             {
@@ -100,51 +102,91 @@ namespace MyPortal.Controllers
 
             var result = await _userManager.CreateAsync(
                 user,
-                model.Password
-            );
+                model.Password);
 
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors)
-                {
                     ModelState.AddModelError("", error.Description);
-                }
 
                 return View(model);
             }
 
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
-                model.Role
-            );
+                model.Role);
 
             if (!roleResult.Succeeded)
             {
                 await _userManager.DeleteAsync(user);
 
                 foreach (var error in roleResult.Errors)
-                {
                     ModelState.AddModelError("", error.Description);
-                }
 
                 return View(model);
             }
 
             var nameResult = await _userManager.AddClaimAsync(
                 user,
-                new Claim(ClaimTypes.Name, model.FullName)
-            );
+                new Claim(ClaimTypes.Name, model.FullName));
 
             if (!nameResult.Succeeded)
             {
                 await _userManager.DeleteAsync(user);
 
                 foreach (var error in nameResult.Errors)
-                {
                     ModelState.AddModelError("", error.Description);
-                }
 
                 return View(model);
+            }
+
+            // Generate and send the first login PIN
+            if (!_pinService.TryGeneratePin(
+                user.Email!,
+                out var pin,
+                out _))
+            {
+                await _userManager.DeleteAsync(user);
+
+                ModelState.AddModelError(
+                    "",
+                    "Unable to generate a verification PIN. Please try again.");
+
+                return View(model);
+            }
+
+            try
+            {
+                await _emailSender.SendEmailAsync(
+                    user.Email!,
+                    "Your MyPortal Login PIN",
+                    $"""
+                    <h2>Welcome to MyPortal</h2>
+                    <p>Your account has been created.</p>
+                    <p>Your login verification PIN is:</p>
+                    <h1>{pin}</h1>
+                    <p>This PIN expires in 5 minutes.</p>
+                    <p>Use this PIN on the MyPortal login page.</p>
+                    """);
+            }
+            catch
+            {
+                _pinService.RemovePin(user.Email!);
+
+                // Keep the account so the Admin can resend
+                // a login PIN after email delivery is restored.
+                await SaveAuditLog(
+                    actorUserId,
+                    "Create",
+                    "UserAccount",
+                    user.Id,
+                    $"Created a {model.Role} account, but the initial PIN email could not be sent."
+                );
+
+                TempData["ErrorMessage"] =
+                    "Account created, but the PIN email could not be sent. The user can request a PIN from the login page.";
+
+                return RedirectToAction(nameof(Index));
             }
 
             await SaveAuditLog(
@@ -156,7 +198,7 @@ namespace MyPortal.Controllers
             );
 
             TempData["SuccessMessage"] =
-                "User account created successfully.";
+                $"User account created successfully. A login PIN was sent to {user.Email}.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -175,21 +217,16 @@ namespace MyPortal.Controllers
             var user = await _userManager.FindByIdAsync(id);
 
             if (user == null)
-            {
                 return NotFound();
-            }
 
             var currentUserId = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(currentUserId))
-            {
                 return Forbid();
-            }
 
             var currentRoles = await _userManager.GetRolesAsync(user);
 
-            // Protect Admin accounts from role changes
             if (currentRoles.Contains("Admin"))
             {
                 TempData["ErrorMessage"] =
@@ -198,7 +235,6 @@ namespace MyPortal.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Avoid unnecessary updates
             if (currentRoles.Count == 1 && currentRoles.Contains(role))
             {
                 TempData["ErrorMessage"] =
@@ -209,11 +245,9 @@ namespace MyPortal.Controllers
 
             var previousRoles = string.Join(", ", currentRoles);
 
-            // Remove existing roles
             var removeResult = await _userManager.RemoveFromRolesAsync(
                 user,
-                currentRoles
-            );
+                currentRoles);
 
             if (!removeResult.Succeeded)
             {
@@ -223,18 +257,15 @@ namespace MyPortal.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Assign the selected role
             var addResult = await _userManager.AddToRoleAsync(user, role);
 
             if (!addResult.Succeeded)
             {
-                // Restore the previous roles if assignment fails
                 if (currentRoles.Any())
                 {
                     await _userManager.AddToRolesAsync(
                         user,
-                        currentRoles
-                    );
+                        currentRoles);
                 }
 
                 TempData["ErrorMessage"] =
@@ -265,20 +296,14 @@ namespace MyPortal.Controllers
             var user = await _userManager.FindByIdAsync(id);
 
             if (user == null)
-            {
                 return NotFound();
-            }
 
             var currentUserId = User.FindFirstValue(
-                ClaimTypes.NameIdentifier
-            );
+                ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(currentUserId))
-            {
                 return Forbid();
-            }
 
-            // Prevent the current Admin from deactivating their own account
             if (user.Id == currentUserId)
             {
                 TempData["ErrorMessage"] =
@@ -291,8 +316,7 @@ namespace MyPortal.Controllers
 
             var result = await _userManager.SetLockoutEndDateAsync(
                 user,
-                DateTimeOffset.MaxValue
-            );
+                DateTimeOffset.MaxValue);
 
             if (!result.Succeeded)
             {
@@ -324,18 +348,13 @@ namespace MyPortal.Controllers
             var user = await _userManager.FindByIdAsync(id);
 
             if (user == null)
-            {
                 return NotFound();
-            }
 
             var currentUserId = User.FindFirstValue(
-                ClaimTypes.NameIdentifier
-            );
+                ClaimTypes.NameIdentifier);
 
             if (string.IsNullOrWhiteSpace(currentUserId))
-            {
                 return Forbid();
-            }
 
             var wasInactive = user.LockoutEnabled &&
                               user.LockoutEnd.HasValue &&
@@ -343,8 +362,7 @@ namespace MyPortal.Controllers
 
             var result = await _userManager.SetLockoutEndDateAsync(
                 user,
-                null
-            );
+                null);
 
             if (!result.Succeeded)
             {

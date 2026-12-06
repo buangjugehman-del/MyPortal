@@ -1,0 +1,377 @@
+﻿@model MyPortal.ViewModels.ReportsViewModel
+
+@{
+    ViewData["Title"] = "Reports";
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Reports</h2>
+        <p class="text-muted">
+            Generate reports based on student records, enrollments, and academic performance.
+        </p>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="fw-bold mb-3">Select Report</h5>
+
+            <form asp-controller="Reports"
+                  asp-action="Index"
+                  method="get">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Report Type
+                        </label>
+
+                        <select name="ReportType"
+                                class="form-select"
+                                onchange="this.form.submit()"
+                                @(User.IsInRole("Instructor") ? "disabled" : "")>
+
+                            @if (Model.ReportType == "Students")
+                            {
+                                <option value="Students" selected>Student Report</option>
+                            }
+                            else
+                            {
+                                <option value="Students">Student Report</option>
+                            }
+
+                            @if (Model.ReportType == "Enrollments")
+                            {
+                                <option value="Enrollments" selected>Enrollment Report</option>
+                            }
+                            else
+                            {
+                                <option value="Enrollments">Enrollment Report</option>
+                            }
+
+                            @if (Model.ReportType == "AcademicPerformance")
+                            {
+                                <option value="AcademicPerformance" selected>
+                                    Academic Performance Report
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="AcademicPerformance">
+                                    Academic Performance Report
+                                </option>
+                            }
+
+                        </select>
+
+                        @if (User.IsInRole("Instructor"))
+                        {
+                            <input type="hidden"
+                                   name="ReportType"
+                                   value="AcademicPerformance" />
+                        }
+                    </div>
+
+                </div>
+
+                <div class="mt-4">
+                    <h6 class="fw-bold mb-3">Report Filters</h6>
+
+                    <div class="row g-3">
+
+                        @if (Model.ReportType == "Students")
+                        {
+                            <div class="col-md-4">
+                                <label class="form-label">Search Student</label>
+                                <input type="text"
+                                       name="SearchTerm"
+                                       value="@Model.SearchTerm"
+                                       class="form-control"
+                                       placeholder="Student number or name" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Program</label>
+                                <input type="text"
+                                       name="Program"
+                                       value="@Model.Program"
+                                       class="form-control"
+                                       placeholder="Enter program" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Status</label>
+                                <select name="Status" class="form-select">
+                                    <option value="">All Statuses</option>
+                                    <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+                                    <option value="Inactive" selected="@(Model.Status == "Inactive")">Inactive</option>
+                                </select>
+                            </div>
+                        }
+
+                        @if (Model.ReportType == "Enrollments" ||
+                                                Model.ReportType == "AcademicPerformance")
+                        {
+                            <div class="col-md-4">
+                                <label class="form-label">Search Student</label>
+                                <input type="text"
+                                       name="SearchTerm"
+                                       value="@Model.SearchTerm"
+                                       class="form-control"
+                                       placeholder="Student number or name" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Academic Year</label>
+                                <input type="text"
+                                       name="AcademicYear"
+                                       value="@Model.AcademicYear"
+                                       class="form-control"
+                                       placeholder="e.g. 2026-2027" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label">Term</label>
+                                <select name="Term" class="form-select">
+                                    <option value="">All Terms</option>
+                                    <option value="1st Semester" selected="@(Model.Term == "1st Semester")">1st Semester</option>
+                                    <option value="2nd Semester" selected="@(Model.Term == "2nd Semester")">2nd Semester</option>
+                                    <option value="Summer" selected="@(Model.Term == "Summer")">Summer</option>
+                                </select>
+                            </div>
+
+                            @if (Model.ReportType == "AcademicPerformance")
+                            {
+                                <div class="col-md-4">
+                                    <label class="form-label">Program</label>
+                                    <input type="text"
+                                           name="Program"
+                                           value="@Model.Program"
+                                           class="form-control"
+                                           placeholder="Enter program" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">Grade Period</label>
+                                    <select name="Period" class="form-select">
+                                        <option value="">All Periods</option>
+                                        <option value="Midterm" selected="@(Model.Period == "Midterm")">Midterm</option>
+                                        <option value="Final" selected="@(Model.Period == "Final")">Final</option>
+                                    </select>
+                                </div>
+                            }
+
+                            <div class="col-md-4">
+                                <label class="form-label">Enrollment Status</label>
+                                <input type="text"
+                                       name="Status"
+                                       value="@Model.Status"
+                                       class="form-control"
+                                       placeholder="e.g. Enrolled" />
+                            </div>
+                        }
+
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-bar-graph me-1"></i>
+                        Generate Report
+                    </button>
+
+                    <a asp-controller="Reports"
+                       asp-action="Index"
+                       asp-route-ReportType="@Model.ReportType"
+                       class="btn btn-outline-secondary">
+                        Clear Filters
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    @if (Model.ReportType == "Students")
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+
+                <h5 class="fw-bold mb-3">Student Report</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student Number</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Contact Number</th>
+                                <th>Program</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Students.Any())
+                            {
+                                @foreach (var student in Model.Students)
+                                {
+                                    <tr>
+                                        <td>@student.StudentNumber</td>
+                                        <td>@student.FullName</td>
+                                        <td>@student.Email</td>
+                                        <td>@student.ContactNumber</td>
+                                        <td>@student.Program</td>
+                                        <td>@student.Status</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        No student records found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-muted small">
+                    Total Records: @Model.Students.Count
+                </div>
+
+            </div>
+        </div>
+    }
+
+    @if (Model.ReportType == "Enrollments")
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+
+                <h5 class="fw-bold mb-3">Enrollment Report</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student Number</th>
+                                <th>Student Name</th>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Academic Year</th>
+                                <th>Term</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Enrollments.Any())
+                            {
+                                @foreach (var enrollment in Model.Enrollments)
+                                {
+                                    <tr>
+                                        <td>@enrollment.Student?.StudentNumber</td>
+                                        <td>@enrollment.Student?.FullName</td>
+                                        <td>@enrollment.Course?.Code</td>
+                                        <td>@enrollment.Course?.Name</td>
+                                        <td>@enrollment.AcademicYear</td>
+                                        <td>@enrollment.Term</td>
+                                        <td>@enrollment.Status</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        No enrollment records found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-muted small">
+                    Total Records: @Model.Enrollments.Count
+                </div>
+
+            </div>
+        </div>
+    }
+
+    @if (Model.ReportType == "AcademicPerformance")
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+
+                <h5 class="fw-bold mb-3">Academic Performance Report</h5>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student Number</th>
+                                <th>Student Name</th>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Academic Year</th>
+                                <th>Term</th>
+                                <th>Period</th>
+                                <th>Grade</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Grades.Any())
+                            {
+                                @foreach (var grade in Model.Grades)
+                                {
+                                    <tr>
+                                        <td>@grade.Enrollment?.Student?.StudentNumber</td>
+                                        <td>@grade.Enrollment?.Student?.FullName</td>
+                                        <td>@grade.Enrollment?.Course?.Code</td>
+                                        <td>@grade.Enrollment?.Course?.Name</td>
+                                        <td>@grade.Enrollment?.AcademicYear</td>
+                                        <td>@grade.Enrollment?.Term</td>
+                                        <td>@grade.Period</td>
+                                        <td>@grade.Score.ToString("0.0")</td>
+                                        <td>@grade.Remarks</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        No academic performance records found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-muted small">
+                    Total Records: @Model.Grades.Count
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>

@@ -1,10 +1,12 @@
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MyPortal.Data;
+using MyPortal.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
 // Database connection
-// Supabase PostgreSQL database connection
 builder.Services.AddDbContext<PostgreSqlDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("SupabaseConnection"),
@@ -12,6 +14,7 @@ builder.Services.AddDbContext<PostgreSqlDbContext>(options =>
             npgsqlOptions.MigrationsHistoryTable(
                 "__EFMigrationsHistory",
                 "public")));
+
 // Identity configuration
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
@@ -37,10 +40,28 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
-// Add services to the container.
+// MVC services
 builder.Services.AddControllersWithViews();
 
+// Session services for pending login verification
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(5);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+// Gmail email sender
+builder.Services.AddTransient<EmailSender>();
+
+// Email PIN verification
+builder.Services.AddSingleton<EmailPinService>();
+
 var app = builder.Build();
+
+// Seed user roles
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider
@@ -64,11 +85,10 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// Configure the HTTP request pipeline.
+// Configure HTTP request pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -76,6 +96,9 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+
+// Session middleware
+app.UseSession();
 
 app.UseAuthentication();
 app.UseAuthorization();

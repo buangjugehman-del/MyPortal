@@ -12,151 +12,533 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Register - MyPortal</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
     <style>
+        :root {
+            --orange: #D98245;
+            --orange-dark: #BF6B32;
+            --cream: #F8F5F0;
+            --charcoal: #292D32;
+            --muted: #858585;
+            --border: #EAE5DE;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, #eaf2ff, #f7f9fc);
+            margin: 0;
+            background: var(--cream);
+            font-family: 'Segoe UI', Arial, sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 30px 15px;
-            font-family: Arial, sans-serif;
+            padding: 30px;
+            color: var(--charcoal);
         }
 
-        .register-card {
+        .auth-wrapper {
             width: 100%;
-            max-width: 480px;
+            max-width: 1050px;
+            min-height: 650px;
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
             background: white;
-            padding: 40px;
-            border-radius: 18px;
-            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 18px 55px rgba(45, 39, 32, 0.10);
         }
 
-        .brand {
-            color: #245b9e;
-            font-size: 32px;
-            font-weight: 800;
+        .brand-panel {
+            background: var(--charcoal);
+            color: white;
+            padding: 55px 45px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+            .brand-panel::before {
+                content: "";
+                position: absolute;
+                width: 300px;
+                height: 300px;
+                border-radius: 50%;
+                background: rgba(217, 130, 69, 0.09);
+                top: -110px;
+                right: -130px;
+            }
+
+        .brand-content,
+        .brand-footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-logo {
+            width: 75px;
+            height: 75px;
+            object-fit: contain;
+            margin-bottom: 16px;
+        }
+
+        .brand-name {
+            font-size: 34px;
+            font-weight: 750;
+            letter-spacing: -1px;
+        }
+
+        .brand-subtitle {
+            color: #C7C7C7;
+            font-size: 14px;
+        }
+
+        .brand-message {
+            margin-top: 85px;
+        }
+
+            .brand-message h2 {
+                font-size: 28px;
+                line-height: 1.35;
+                font-weight: 700;
+                max-width: 320px;
+            }
+
+            .brand-message p {
+                color: #C7C7C7;
+                font-size: 15px;
+                line-height: 1.7;
+                margin-top: 15px;
+            }
+
+        .brand-line {
+            width: 48px;
+            height: 4px;
+            background: var(--orange);
+            border-radius: 5px;
+            margin-top: 25px;
+        }
+
+        .brand-footer {
+            color: #B9B9B9;
+            font-size: 12px;
+        }
+
+        .form-panel {
+            padding: 45px 65px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .welcome-heading {
+            font-size: 29px;
+            font-weight: 750;
+            color: var(--charcoal);
+            margin-bottom: 8px;
+        }
+
+        .welcome-description {
+            color: var(--muted);
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 650;
+            margin-bottom: 8px;
+        }
+
+        .input-group {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+            .input-group:focus-within {
+                border-color: var(--orange);
+                box-shadow: 0 0 0 3px rgba(217, 130, 69, .12);
+            }
+
+        .input-group-text {
+            background: white;
+            border: none;
+            color: #A0A0A0;
+            padding-left: 15px;
+        }
+
+        .form-control {
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            box-shadow: none !important;
+        }
+
+            .form-control:focus {
+                border: none;
+            }
+
+        .password-toggle {
+            border: none;
+            background: white;
+            color: #888;
+            padding: 0 15px;
+        }
+
+            .password-toggle:hover {
+                color: var(--orange);
+            }
+
+        .password-hint {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            margin-top: 7px;
         }
 
         .register-button {
-            background: #245b9e;
+            background: var(--orange);
             color: white;
             border: none;
-            padding: 12px;
-            font-weight: 600;
+            border-radius: 10px;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 700;
+            transition: background .2s, transform .2s;
         }
 
             .register-button:hover {
-                background: #194477;
+                background: var(--orange-dark);
                 color: white;
+                transform: translateY(-1px);
             }
+
+        .login-link {
+            color: var(--orange-dark);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+            .login-link:hover {
+                color: var(--orange);
+                text-decoration: underline;
+            }
+
+        .validation-summary-errors {
+            background: #FFF0F0;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+        }
+
+            .validation-summary-errors ul {
+                margin-bottom: 0;
+            }
+
+        .field-validation-error {
+            font-size: 12px;
+        }
+
+        @@media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            .auth-wrapper {
+                max-width: 480px;
+                grid-template-columns: 1fr;
+            }
+
+            .brand-panel {
+                padding: 28px;
+                min-height: auto;
+            }
+
+            .brand-logo {
+                width: 55px;
+                height: 55px;
+            }
+
+            .brand-name {
+                font-size: 27px;
+            }
+
+            .brand-message {
+                margin-top: 25px;
+            }
+
+                .brand-message h2 {
+                    font-size: 21px;
+                }
+
+            .brand-footer {
+                margin-top: 25px;
+            }
+
+            .form-panel {
+                padding: 35px 28px;
+            }
+
+            .welcome-heading {
+                font-size: 25px;
+            }
+        }
     </style>
 </head>
 
 <body>
-    <div class="register-card">
 
-        <div class="text-center mb-4">
-            <div class="brand">MyPortal</div>
-            <p class="text-muted">Student Information System</p>
-            <h4 class="fw-bold mt-4">Create Your Account</h4>
-            <p class="text-secondary">
-                Register as a MyPortal student.
-            </p>
-        </div>
+    <div class="auth-wrapper">
 
-        <form asp-controller="Account"
-              asp-action="Register"
-              method="post">
+        <!-- BRANDING PANEL -->
+        <section class="brand-panel">
 
-            @Html.AntiForgeryToken()
+            <div class="brand-content">
 
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger mb-3"></div>
+                <img src="~/images/myportal-icon.png"
+                     alt="MyPortal Logo"
+                     class="brand-logo" />
 
-            <div class="mb-3">
-                <label asp-for="FullName" class="form-label">
-                    Full Name
-                </label>
+                <div class="brand-name">MyPortal</div>
+                <div class="brand-subtitle">Student Information System</div>
 
-                <input asp-for="FullName"
-                       class="form-control"
-                       placeholder="Enter your full name"
-                       autocomplete="name" />
+                <div class="brand-message">
+                    <h2>Your academic journey starts here.</h2>
 
-                <span asp-validation-for="FullName"
-                      class="text-danger"></span>
+                    <p>
+                        Create your MyPortal account and gain access
+                        to your academic information, enrollments,
+                        and grades in one convenient place.
+                    </p>
+
+                    <div class="brand-line"></div>
+                </div>
+
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label">
-                    Email Address
-                </label>
-
-                <input asp-for="Email"
-                       class="form-control"
-                       placeholder="Enter your email"
-                       autocomplete="email" />
-
-                <span asp-validation-for="Email"
-                      class="text-danger"></span>
+            <div class="brand-footer">
+                &copy; @DateTime.Now.Year MyPortal. All rights reserved.
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Password" class="form-label">
-                    Password
-                </label>
+        </section>
 
-                <input asp-for="Password"
-                       class="form-control"
-                       placeholder="Create a password"
-                       autocomplete="new-password" />
+        <!-- REGISTRATION FORM -->
+        <section class="form-panel">
 
-                <span asp-validation-for="Password"
-                      class="text-danger"></span>
+            <div>
 
-                <small class="text-muted">
-                    Minimum 8 characters, including uppercase,
-                    lowercase, and a number.
-                </small>
+                <h1 class="welcome-heading">Create your account</h1>
+
+                <p class="welcome-description">
+                    Register as a MyPortal student.
+                    Fill in your details below to get started.
+                </p>
+
+                <form asp-controller="Account"
+                      asp-action="Register"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <!-- FULL NAME -->
+                    <div class="mb-3">
+
+                        <label asp-for="FullName" class="form-label">
+                            Full Name
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-person"></i>
+                            </span>
+
+                            <input asp-for="FullName"
+                                   class="form-control"
+                                   placeholder="Enter your full name"
+                                   autocomplete="name" />
+                        </div>
+
+                        <span asp-validation-for="FullName"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- EMAIL -->
+                    <div class="mb-3">
+
+                        <label asp-for="Email" class="form-label">
+                            Email Address
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+
+                            <input asp-for="Email"
+                                   class="form-control"
+                                   placeholder="Enter your email"
+                                   autocomplete="email" />
+                        </div>
+
+                        <span asp-validation-for="Email"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- PASSWORD -->
+                    <div class="mb-3">
+
+                        <label asp-for="Password" class="form-label">
+                            Password
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-lock"></i>
+                            </span>
+
+                            <input asp-for="Password"
+                                   type="password"
+                                   id="passwordInput"
+                                   class="form-control"
+                                   placeholder="Create a password"
+                                   autocomplete="new-password" />
+
+                            <button type="button"
+                                    class="password-toggle"
+                                    id="togglePassword"
+                                    aria-label="Show password">
+                                <i class="bi bi-eye" id="passwordIcon"></i>
+                            </button>
+                        </div>
+
+                        <span asp-validation-for="Password"
+                              class="text-danger"></span>
+
+                        <small class="password-hint">
+                            Minimum 8 characters, including uppercase,
+                            lowercase, and a number.
+                        </small>
+                    </div>
+
+                    <!-- CONFIRM PASSWORD -->
+                    <div class="mb-4">
+
+                        <label asp-for="ConfirmPassword" class="form-label">
+                            Confirm Password
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-shield-lock"></i>
+                            </span>
+
+                            <input asp-for="ConfirmPassword"
+                                   type="password"
+                                   id="confirmPasswordInput"
+                                   class="form-control"
+                                   placeholder="Confirm your password"
+                                   autocomplete="new-password" />
+
+                            <button type="button"
+                                    class="password-toggle"
+                                    id="toggleConfirmPassword"
+                                    aria-label="Show confirm password">
+                                <i class="bi bi-eye"
+                                   id="confirmPasswordIcon"></i>
+                            </button>
+                        </div>
+
+                        <span asp-validation-for="ConfirmPassword"
+                              class="text-danger"></span>
+                    </div>
+
+                    <button type="submit"
+                            class="btn register-button w-100">
+
+                        Create Student Account
+                        <i class="bi bi-arrow-right ms-2"></i>
+
+                    </button>
+
+                </form>
+
+                <div class="text-center mt-4">
+
+                    <span class="text-muted small">
+                        Already have an account?
+                    </span>
+
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       class="login-link ms-1">
+                        Sign In
+                    </a>
+
+                </div>
+
             </div>
 
-            <div class="mb-4">
-                <label asp-for="ConfirmPassword" class="form-label">
-                    Confirm Password
-                </label>
-
-                <input asp-for="ConfirmPassword"
-                       class="form-control"
-                       placeholder="Confirm your password"
-                       autocomplete="new-password" />
-
-                <span asp-validation-for="ConfirmPassword"
-                      class="text-danger"></span>
-            </div>
-
-            <button type="submit"
-                    class="btn register-button w-100">
-                Create Student Account
-            </button>
-        </form>
-
-        <div class="text-center mt-4">
-            <p class="text-muted mb-0">
-                Already have an account?
-                <a asp-controller="Account"
-                   asp-action="Login"
-                   class="text-primary fw-bold text-decoration-none">
-                    Sign In
-                </a>
-            </p>
-        </div>
+        </section>
 
     </div>
 
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function setupPasswordToggle(
+                inputId,
+                buttonId,
+                iconId
+            ) {
+                const input = document.getElementById(inputId);
+                const button = document.getElementById(buttonId);
+                const icon = document.getElementById(iconId);
+
+                button.addEventListener("click", function () {
+
+                    const isPassword = input.type === "password";
+
+                    input.type = isPassword ? "text" : "password";
+
+                    icon.className = isPassword
+                        ? "bi bi-eye-slash"
+                        : "bi bi-eye";
+
+                    button.setAttribute(
+                        "aria-label",
+                        isPassword ? "Hide password" : "Show password"
+                    );
+                });
+            }
+
+            setupPasswordToggle(
+                "passwordInput",
+                "togglePassword",
+                "passwordIcon"
+            );
+
+            setupPasswordToggle(
+                "confirmPasswordInput",
+                "toggleConfirmPassword",
+                "confirmPasswordIcon"
+            );
+
+        });
+    </script>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>
