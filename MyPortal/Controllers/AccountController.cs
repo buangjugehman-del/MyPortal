@@ -1,7 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Http;
 using MyPortal.Services;
 using MyPortal.ViewModels;
 using System.Security.Claims;
@@ -10,10 +9,6 @@ namespace MyPortal.Controllers
 {
     public class AccountController : Controller
     {
-        private const string PendingEmailKey = "PendingLoginEmail";
-        private const string PendingSecurityStampKey = "PendingLoginSecurityStamp";
-        private const string PendingReturnUrlKey = "PendingLoginReturnUrl";
-
         private readonly UserManager<IdentityUser> _userManager;
         private readonly SignInManager<IdentityUser> _signInManager;
         private readonly EmailSender _emailSender;
@@ -31,13 +26,16 @@ namespace MyPortal.Controllers
             _pinService = pinService;
         }
 
+        // ==========================================
+        // LOGIN
+        // ==========================================
+
         [HttpGet]
         public IActionResult Login()
         {
             return View(new LoginViewModel());
         }
 
-        // STEP 1: Validate email and password, then send or reuse PIN.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(
@@ -60,17 +58,7 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
-            if (user.LockoutEnd.HasValue &&
-                user.LockoutEnd > DateTimeOffset.UtcNow)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Your account is temporarily locked. Please try again later.");
-
-                return View(model);
-            }
-
-            // Validate password without signing the user in.
+            // Check password and preserve Identity lockout protection.
             var passwordResult =
                 await _signInManager.CheckPasswordSignInAsync(
                     user,
@@ -95,249 +83,29 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
-            if (string.IsNullOrWhiteSpace(user.Email))
+            // Unverified accounts cannot log in.
+            if (!user.EmailConfirmed)
             {
                 ModelState.AddModelError(
                     "",
-                    "Your account does not have a valid email address.");
+                    "Your email address has not been verified. Please verify your email before signing in.");
 
                 return View(model);
             }
 
-            // If a valid PIN already exists, reuse it.
-            // Do not generate another PIN or show a cooldown error.
-            if (_pinService.HasActivePin(user.Email))
-            {
-                await PreparePendingLogin(user, returnUrl);
+            // Sign in directly. No PIN is required during login.
+            await _signInManager.SignInAsync(
+                user,
+                model.RememberMe);
 
-                return RedirectToAction(nameof(VerifyPin));
-            }
-
-            // Generate a new PIN if no active PIN exists.
-            if (!_pinService.TryGeneratePin(
-                user.Email,
-                out var pin,
-                out var retryAfter))
-            {
-                ViewBag.PinCooldownSeconds = retryAfter;
-                ViewBag.HasPendingPin = false;
-
-                ModelState.AddModelError(
-                    "",
-                    $"Please wait {retryAfter} seconds before requesting another PIN.");
-
-                return View(model);
-            }
-
-            try
-            {
-                await _emailSender.SendEmailAsync(
-                    user.Email,
-                    "Your MyPortal Login PIN",
-                    $"""
-                    <h2>MyPortal Login Verification</h2>
-                    <p>Your verification PIN is:</p>
-                    <h1>{pin}</h1>
-                    <p>This PIN expires in 5 minutes.</p>
-                    <p>If you did not request this PIN, please ignore this email.</p>
-                    """);
-
-                await PreparePendingLogin(user, returnUrl);
-
-                return RedirectToAction(nameof(VerifyPin));
-            }
-            catch
-            {
-                _pinService.RemovePin(user.Email);
-                ClearPendingLogin();
-
-                ModelState.AddModelError(
-                    "",
-                    "Unable to send your verification PIN. Please try again later.");
-
-                return View(model);
-            }
-        }
-
-        // Store the successful password verification in Session.
-        private async Task PreparePendingLogin(
-            IdentityUser user,
-            string? returnUrl)
-        {
-            HttpContext.Session.SetString(
-                PendingEmailKey,
-                user.Email!);
-
-            HttpContext.Session.SetString(
-                PendingSecurityStampKey,
-                await _userManager.GetSecurityStampAsync(user));
-
+            // Respect a valid local return URL.
             if (!string.IsNullOrEmpty(returnUrl) &&
                 Url.IsLocalUrl(returnUrl))
             {
-                HttpContext.Session.SetString(
-                    PendingReturnUrlKey,
-                    returnUrl);
-            }
-            else
-            {
-                HttpContext.Session.Remove(PendingReturnUrlKey);
-            }
-        }
-
-        // Display PIN verification page.
-        [HttpGet]
-        public IActionResult VerifyPin()
-        {
-            var email = HttpContext.Session.GetString(PendingEmailKey);
-
-            if (string.IsNullOrWhiteSpace(email))
-                return RedirectToAction(nameof(Login));
-
-            // Check that the PIN has not expired.
-            if (!_pinService.HasActivePin(email))
-            {
-                ClearPendingLogin();
-
-                TempData["ErrorMessage"] =
-                    "Your verification PIN has expired. Please sign in again.";
-
-                return RedirectToAction(nameof(Login));
+                return Redirect(returnUrl);
             }
 
-            return View(new EmailPinViewModel
-            {
-                Email = email
-            });
-        }
-
-        // STEP 2: Verify PIN, then sign in.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> VerifyPin(
-            EmailPinViewModel model)
-        {
-            var pendingEmail =
-                HttpContext.Session.GetString(PendingEmailKey);
-
-            var originalSecurityStamp =
-                HttpContext.Session.GetString(PendingSecurityStampKey);
-
-            if (string.IsNullOrWhiteSpace(pendingEmail) ||
-                string.IsNullOrWhiteSpace(originalSecurityStamp))
-            {
-                ClearPendingLogin();
-
-                TempData["ErrorMessage"] =
-                    "Your login session has expired. Please sign in again.";
-
-                return RedirectToAction(nameof(Login));
-            }
-
-            if (!string.Equals(
-                pendingEmail,
-                model.Email?.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Invalid login verification request.");
-
-                return View(model);
-            }
-
-            if (!ModelState.IsValid)
-                return View(model);
-
-            var user = await _userManager.FindByEmailAsync(pendingEmail);
-
-            if (user == null)
-            {
-                _pinService.RemovePin(pendingEmail);
-                ClearPendingLogin();
-
-                return RedirectToAction(nameof(Login));
-            }
-
-            if (user.LockoutEnd.HasValue &&
-                user.LockoutEnd > DateTimeOffset.UtcNow)
-            {
-                _pinService.RemovePin(pendingEmail);
-                ClearPendingLogin();
-
-                TempData["ErrorMessage"] =
-                    "Your account is temporarily locked. Please try again later.";
-
-                return RedirectToAction(nameof(Login));
-            }
-
-            // Check whether account credentials have changed.
-            var currentSecurityStamp =
-                await _userManager.GetSecurityStampAsync(user);
-
-            if (!string.Equals(
-                originalSecurityStamp,
-                currentSecurityStamp,
-                StringComparison.Ordinal))
-            {
-                _pinService.RemovePin(pendingEmail);
-                ClearPendingLogin();
-
-                TempData["ErrorMessage"] =
-                    "Your account credentials have changed. Please sign in again.";
-
-                return RedirectToAction(nameof(Login));
-            }
-
-            if (!_pinService.VerifyPin(user.Email!, model.Pin))
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Invalid or expired PIN.");
-
-                return View(model);
-            }
-
-            _pinService.RemovePin(user.Email!);
-
-            // Confirm email after successful PIN verification.
-            if (!user.EmailConfirmed)
-            {
-                var confirmationToken =
-                    await _userManager.GenerateEmailConfirmationTokenAsync(user);
-
-                var confirmResult =
-                    await _userManager.ConfirmEmailAsync(
-                        user,
-                        confirmationToken);
-
-                if (!confirmResult.Succeeded)
-                {
-                    ClearPendingLogin();
-
-                    ModelState.AddModelError(
-                        "",
-                        "Unable to confirm your email. Please try again.");
-
-                    return View(model);
-                }
-            }
-
-            var savedReturnUrl =
-                HttpContext.Session.GetString(PendingReturnUrlKey);
-
-            ClearPendingLogin();
-
-            await _signInManager.SignInAsync(
-                user,
-                isPersistent: false);
-
-            if (!string.IsNullOrEmpty(savedReturnUrl) &&
-                Url.IsLocalUrl(savedReturnUrl))
-            {
-                return Redirect(savedReturnUrl);
-            }
-
+            // Redirect according to the user's role.
             var roles = await _userManager.GetRolesAsync(user);
 
             if (roles.Contains("Admin"))
@@ -357,12 +125,9 @@ namespace MyPortal.Controllers
             return RedirectToAction(nameof(AccessDenied));
         }
 
-        private void ClearPendingLogin()
-        {
-            HttpContext.Session.Remove(PendingEmailKey);
-            HttpContext.Session.Remove(PendingSecurityStampKey);
-            HttpContext.Session.Remove(PendingReturnUrlKey);
-        }
+        // ==========================================
+        // PUBLIC STUDENT REGISTRATION
+        // ==========================================
 
         [HttpGet]
         public IActionResult Register()
@@ -378,13 +143,16 @@ namespace MyPortal.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            var email = model.Email.Trim();
+
             var user = new IdentityUser
             {
-                UserName = model.Email,
-                Email = model.Email,
+                UserName = email,
+                Email = email,
                 EmailConfirmed = false
             };
 
+            // Create account.
             var result = await _userManager.CreateAsync(
                 user,
                 model.Password);
@@ -392,11 +160,16 @@ namespace MyPortal.Controllers
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors)
-                    ModelState.AddModelError("", error.Description);
+                {
+                    ModelState.AddModelError(
+                        "",
+                        error.Description);
+                }
 
                 return View(model);
             }
 
+            // Assign the Student role.
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
                 "Student");
@@ -406,30 +179,212 @@ namespace MyPortal.Controllers
                 await _userManager.DeleteAsync(user);
 
                 foreach (var error in roleResult.Errors)
-                    ModelState.AddModelError("", error.Description);
+                {
+                    ModelState.AddModelError(
+                        "",
+                        error.Description);
+                }
 
                 return View(model);
             }
 
+            // Save the user's full name.
             var nameResult = await _userManager.AddClaimAsync(
                 user,
-                new Claim(ClaimTypes.Name, model.FullName));
+                new Claim(ClaimTypes.Name, model.FullName.Trim()));
 
             if (!nameResult.Succeeded)
             {
                 await _userManager.DeleteAsync(user);
 
                 foreach (var error in nameResult.Errors)
-                    ModelState.AddModelError("", error.Description);
+                {
+                    ModelState.AddModelError(
+                        "",
+                        error.Description);
+                }
 
                 return View(model);
             }
 
-            TempData["SuccessMessage"] =
-                "Registration successful. You can now sign in using your email and password.";
+            // Generate registration verification PIN.
+            if (!_pinService.TryGeneratePin(
+                email,
+                out var pin,
+                out var retryAfter))
+            {
+                await _userManager.DeleteAsync(user);
 
+                ModelState.AddModelError(
+                    "",
+                    $"Unable to generate a verification PIN. Please wait {retryAfter} seconds and try again.");
+
+                return View(model);
+            }
+
+            try
+            {
+                await _emailSender.SendEmailAsync(
+                    email,
+                    "Verify Your MyPortal Account",
+                    $"""
+                    <div style="font-family: Arial, sans-serif;">
+                        <h2>Welcome to MyPortal!</h2>
+
+                        <p>Thank you for creating your account.</p>
+
+                        <p>
+                            Please enter the following PIN to verify
+                            your email address:
+                        </p>
+
+                        <h1 style="color: #D98245; letter-spacing: 5px;">
+                            {pin}
+                        </h1>
+
+                        <p>This PIN expires in 5 minutes.</p>
+
+                        <p>
+                            If you did not create this account,
+                            you can ignore this email.
+                        </p>
+                    </div>
+                    """);
+
+                TempData["SuccessMessage"] =
+                    "Your account was created! Please check your email for the verification PIN.";
+
+                // Automatically open the verification page.
+                return RedirectToAction(
+                    nameof(VerifyRegistrationPin),
+                    new { email });
+            }
+            catch
+            {
+                _pinService.RemovePin(email);
+
+                // Remove the unverified account if email delivery fails.
+                await _userManager.DeleteAsync(user);
+
+                ModelState.AddModelError(
+                    "",
+                    "Your verification email could not be sent. Please check your email address and try registering again.");
+
+                return View(model);
+            }
+        }
+
+        // ==========================================
+        // REGISTRATION EMAIL VERIFICATION
+        // ==========================================
+
+        [HttpGet]
+        public async Task<IActionResult> VerifyRegistrationPin(
+            string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction(nameof(Login));
+
+            email = email.Trim();
+
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user == null)
+                return RedirectToAction(nameof(Register));
+
+            if (user.EmailConfirmed)
+            {
+                TempData["SuccessMessage"] =
+                    "Your email is already verified. You can now sign in.";
+
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (!_pinService.HasActivePin(email))
+            {
+                TempData["ErrorMessage"] =
+                    "Your verification PIN has expired. Please request a new PIN from the administrator.";
+
+                return RedirectToAction(nameof(Login));
+            }
+
+            return View("VerifyPin", new EmailPinViewModel
+            {
+                Email = email
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyRegistrationPin(
+            EmailPinViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View("VerifyPin", model);
+
+            var email = model.Email.Trim();
+
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user == null)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Account not found.");
+
+                return View("VerifyPin", model);
+            }
+
+            if (user.EmailConfirmed)
+            {
+                TempData["SuccessMessage"] =
+                    "Your email is already verified. You can now sign in.";
+
+                return RedirectToAction(nameof(Login));
+            }
+
+            // Verify the registration PIN.
+            if (!_pinService.VerifyPin(email, model.Pin))
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Invalid or expired verification PIN.");
+
+                return View("VerifyPin", model);
+            }
+
+            // Confirm the email using ASP.NET Identity.
+            var confirmationToken =
+                await _userManager.GenerateEmailConfirmationTokenAsync(user);
+
+            var confirmResult =
+                await _userManager.ConfirmEmailAsync(
+                    user,
+                    confirmationToken);
+
+            if (!confirmResult.Succeeded)
+            {
+                _pinService.RemovePin(email);
+
+                ModelState.AddModelError(
+                    "",
+                    "Unable to verify your email. Please contact the administrator.");
+
+                return View("VerifyPin", model);
+            }
+
+            _pinService.RemovePin(email);
+
+            TempData["SuccessMessage"] =
+                "Your email has been successfully verified! You can now sign in using your email and password.";
+
+            // Do not automatically sign the user in.
             return RedirectToAction(nameof(Login));
         }
+
+        // ==========================================
+        // LOGOUT
+        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -439,6 +394,10 @@ namespace MyPortal.Controllers
 
             return RedirectToAction(nameof(Login));
         }
+
+        // ==========================================
+        // ACCESS DENIED
+        // ==========================================
 
         [HttpGet]
         public IActionResult AccessDenied()

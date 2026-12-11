@@ -3,9 +3,6 @@
 @{
     ViewData["Title"] = "Login";
     Layout = null;
-
-    int cooldownSeconds = ViewBag.PinCooldownSeconds ?? 0;
-    bool hasPendingPin = ViewBag.HasPendingPin ?? false;
 }
 
 <!DOCTYPE html>
@@ -200,6 +197,12 @@
                 color: var(--orange);
             }
 
+        /* Hide Microsoft's built-in password reveal button */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none;
+        }
+
         .form-check-input:checked {
             background-color: var(--orange);
             border-color: var(--orange);
@@ -242,16 +245,6 @@
                 color: var(--orange);
                 text-decoration: underline;
             }
-
-        .cooldown-message {
-            background: #FFF3E8;
-            color: #A85B25;
-            border: 1px solid #F2D6BE;
-            padding: 12px 14px;
-            border-radius: 9px;
-            font-size: 13px;
-            margin-bottom: 20px;
-        }
 
         .validation-summary-errors {
             background: #FFF0F0;
@@ -355,11 +348,12 @@
         <section class="form-panel">
 
             <div>
+
                 <h1 class="welcome-heading">Welcome back!</h1>
 
                 <p class="welcome-description">
                     Sign in to access your MyPortal account.
-                    A verification PIN will be sent to your email.
+                    Enter your email address and password below.
                 </p>
 
                 <form asp-controller="Account"
@@ -371,33 +365,21 @@
                     <div asp-validation-summary="ModelOnly"
                          class="text-danger mb-3"></div>
 
-                    @if (cooldownSeconds > 0)
+                    @if (TempData["SuccessMessage"] != null)
                     {
-                        <div class="cooldown-message"
-                             id="cooldownMessage"
-                             data-seconds="@cooldownSeconds"
-                             data-pending="@hasPendingPin.ToString().ToLower()">
-
-                            @if (hasPendingPin)
-                            {
-                                <i class="bi bi-envelope-check me-1"></i>
-                                <span>
-                                    A PIN has already been sent.
-                                    You can continue to verification.
-                                </span>
-                            }
-                            else
-                            {
-                                <i class="bi bi-clock me-1"></i>
-                                <span>
-                                    Please wait
-                                    <strong id="countdown">@cooldownSeconds</strong>
-                                    seconds before requesting another PIN.
-                                </span>
-                            }
+                        <div class="alert alert-success">
+                            @TempData["SuccessMessage"]
                         </div>
                     }
 
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger">
+                            @TempData["ErrorMessage"]
+                        </div>
+                    }
+
+                    <!-- EMAIL -->
                     <div class="mb-4">
 
                         <label asp-for="Email" class="form-label">
@@ -420,6 +402,7 @@
                               class="text-danger"></span>
                     </div>
 
+                    <!-- PASSWORD -->
                     <div class="mb-4">
 
                         <label asp-for="Password" class="form-label">
@@ -450,6 +433,7 @@
                               class="text-danger"></span>
                     </div>
 
+                    <!-- REMEMBER ME -->
                     <div class="d-flex justify-content-between align-items-center mb-4">
 
                         <div class="form-check">
@@ -464,30 +448,19 @@
 
                     </div>
 
+                    <!-- SIGN IN BUTTON -->
                     <button type="submit"
-                            class="btn login-button w-100"
-                            id="signInButton">
+                            class="btn login-button w-100">
 
-                        @if (hasPendingPin)
-                        {
-                            <text>
-                                <i class="bi bi-shield-check me-2"></i>
-                                Continue to Verification
-                            </text>
-                        }
-                        else
-                        {
-                            <text>
-                                Sign In
-                                <i class="bi bi-arrow-right ms-2"></i>
-                            </text>
-                        }
+                        Sign In
+                        <i class="bi bi-arrow-right ms-2"></i>
 
                     </button>
 
                 </form>
 
                 <div class="text-center mt-4">
+
                     <span class="text-muted small">
                         Don't have an account?
                     </span>
@@ -497,6 +470,7 @@
                        class="register-link ms-1">
                         Create an account
                     </a>
+
                 </div>
 
             </div>
@@ -508,7 +482,6 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            // Password visibility
             const passwordInput =
                 document.getElementById("passwordInput");
 
@@ -534,43 +507,6 @@
                     isPassword ? "Hide password" : "Show password"
                 );
             });
-
-            // PIN cooldown countdown
-            const message =
-                document.getElementById("cooldownMessage");
-
-            if (!message) return;
-
-            const countdownElement =
-                document.getElementById("countdown");
-
-            const hasPendingPin =
-                message.dataset.pending === "true";
-
-            if (hasPendingPin) return;
-
-            let remaining =
-                parseInt(message.dataset.seconds, 10);
-
-            if (isNaN(remaining) || remaining <= 0) return;
-
-            const timer = setInterval(function () {
-
-                remaining--;
-
-                if (remaining <= 0) {
-                    clearInterval(timer);
-
-                    message.innerHTML =
-                        '<i class="bi bi-check-circle me-1"></i>' +
-                        'You can now request a new verification PIN.';
-
-                    return;
-                }
-
-                countdownElement.textContent = remaining;
-
-            }, 1000);
 
         });
     </script>

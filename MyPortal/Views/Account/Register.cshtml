@@ -197,6 +197,12 @@
                 color: var(--orange);
             }
 
+        /* Hide Microsoft's built-in password reveal button */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none;
+        }
+
         .password-hint {
             display: block;
             color: var(--muted);
@@ -341,6 +347,7 @@
                 <p class="welcome-description">
                     Register as a MyPortal student.
                     Fill in your details below to get started.
+                    You will receive a verification PIN in your email after registration.
                 </p>
 
                 <form asp-controller="Account"
@@ -467,7 +474,7 @@
                     <button type="submit"
                             class="btn register-button w-100">
 
-                        Create Student Account
+                        Create Account & Verify Email
                         <i class="bi bi-arrow-right ms-2"></i>
 
                     </button>

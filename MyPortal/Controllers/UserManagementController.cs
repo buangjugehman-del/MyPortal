@@ -87,6 +87,8 @@ namespace MyPortal.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            var email = model.Email.Trim();
+
             var actorUserId = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
@@ -95,8 +97,8 @@ namespace MyPortal.Controllers
 
             var user = new IdentityUser
             {
-                UserName = model.Email,
-                Email = model.Email,
+                UserName = email,
+                Email = email,
                 EmailConfirmed = false
             };
 
@@ -112,6 +114,7 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
+            // Assign the selected role.
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
                 model.Role);
@@ -126,6 +129,7 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
+            // Save the user's full name.
             var nameResult = await _userManager.AddClaimAsync(
                 user,
                 new Claim(ClaimTypes.Name, model.FullName));
@@ -140,67 +144,116 @@ namespace MyPortal.Controllers
                 return View(model);
             }
 
-            // Generate and send the first login PIN
+            // Generate an email verification PIN.
             if (!_pinService.TryGeneratePin(
-                user.Email!,
+                email,
                 out var pin,
-                out _))
+                out var retryAfter))
             {
                 await _userManager.DeleteAsync(user);
 
                 ModelState.AddModelError(
                     "",
-                    "Unable to generate a verification PIN. Please try again.");
+                    $"Unable to generate a verification PIN. Please wait {retryAfter} seconds and try again.");
 
                 return View(model);
             }
 
             try
             {
-                await _emailSender.SendEmailAsync(
-                    user.Email!,
-                    "Your MyPortal Login PIN",
-                    $"""
-                    <h2>Welcome to MyPortal</h2>
-                    <p>Your account has been created.</p>
-                    <p>Your login verification PIN is:</p>
-                    <h1>{pin}</h1>
-                    <p>This PIN expires in 5 minutes.</p>
-                    <p>Use this PIN on the MyPortal login page.</p>
-                    """);
-            }
-            catch
-            {
-                _pinService.RemovePin(user.Email!);
+                // Generate a link to the registration verification page.
+                var verificationUrl = Url.Action(
+                    "VerifyRegistrationPin",
+                    "Account",
+                    new { email = email },
+                    Request.Scheme);
 
-                // Keep the account so the Admin can resend
-                // a login PIN after email delivery is restored.
+                await _emailSender.SendEmailAsync(
+                    email,
+                    "Verify Your MyPortal Account",
+                    $"""
+                    <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+                        <h2>Welcome to MyPortal!</h2>
+
+                        <p>
+                            An administrator has created a MyPortal
+                            account for you.
+                        </p>
+
+                        <p>
+                            Your email verification PIN is:
+                        </p>
+
+                        <h1 style="color: #D98245; letter-spacing: 5px;">
+                            {pin}
+                        </h1>
+
+                        <p>
+                            This PIN expires in 5 minutes.
+                        </p>
+
+                        <p>
+                            Open the verification page using the link below:
+                        </p>
+
+                        <p>
+                            <a href="{verificationUrl}"
+                               style="background-color: #D98245;
+                                      color: white;
+                                      padding: 12px 20px;
+                                      text-decoration: none;
+                                      border-radius: 6px;
+                                      display: inline-block;">
+                                Verify Email
+                            </a>
+                        </p>
+
+                        <p>
+                            After verifying your email, you can sign in
+                            using the password provided by your administrator.
+                        </p>
+
+                        <p>
+                            If you were not expecting this account,
+                            please contact your administrator.
+                        </p>
+                    </div>
+                    """);
+
                 await SaveAuditLog(
                     actorUserId,
                     "Create",
                     "UserAccount",
                     user.Id,
-                    $"Created a {model.Role} account, but the initial PIN email could not be sent."
+                    $"Created a {model.Role} account and sent an email verification PIN."
                 );
 
-                TempData["ErrorMessage"] =
-                    "Account created, but the PIN email could not be sent. The user can request a PIN from the login page.";
+                TempData["SuccessMessage"] =
+                    $"User account created successfully. An email verification PIN was sent to {email}.";
 
                 return RedirectToAction(nameof(Index));
             }
+            catch
+            {
+                _pinService.RemovePin(email);
 
-            await SaveAuditLog(
-                actorUserId,
-                "Create",
-                "UserAccount",
-                user.Id,
-                $"Created a user account with the role {model.Role}."
-            );
+                // Remove the account if the verification email
+                // could not be delivered. The Admin can try again.
+                await _userManager.DeleteAsync(user);
 
-            TempData["SuccessMessage"] =
-                $"User account created successfully. A login PIN was sent to {user.Email}.";
+                await SaveAuditLog(
+                    actorUserId,
+                    "CreateFailed",
+                    "UserAccount",
+                    user.Id,
+                    $"Account creation was rolled back because the verification email could not be sent to {email}."
+                );
 
-            return RedirectToAction(nameof(Index));
+                TempData["ErrorMessage"] =
+                    "The verification email could not be sent. The account was not created. Please check the email settings and try again.";
+
+                return RedirectToAction(nameof(Index));
+            }
         }
 
         // Change an existing user's role

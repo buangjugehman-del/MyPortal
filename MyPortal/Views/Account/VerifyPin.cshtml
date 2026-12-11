@@ -65,12 +65,12 @@
             <h4 class="fw-bold mt-4">Verify Your Email</h4>
 
             <p class="text-secondary">
-                Enter the 6-digit PIN sent to your Gmail address.
+                Enter the 6-digit PIN sent to your email address.
             </p>
         </div>
 
         <form asp-controller="Account"
-              asp-action="VerifyPin"
+              asp-action="VerifyRegistrationPin"
               method="post">
 
             @Html.AntiForgeryToken()
@@ -99,7 +99,7 @@
 
             <button type="submit"
                     class="btn verify-button w-100">
-                Verify and Sign In
+                Verify Email
             </button>
         </form>
 
