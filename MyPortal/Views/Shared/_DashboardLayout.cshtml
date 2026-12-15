@@ -653,29 +653,29 @@
                     <i class="bi bi-people-fill"></i>
                 </a>
 
-                <a asp-controller="Courses"
-                   asp-action="Index"
-                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Courses" ? "active" : "")"
-                   data-label="Courses"
-                   aria-label="Courses">
-                    <i class="bi bi-book-half"></i>
-                </a>
+               // <a asp-controller="Courses"
+                 //  asp-action="Index"
+                //   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Courses" ? "active" : "")"
+                //   data-label="Courses"
+               //    aria-label="Courses">
+               //     <i class="bi bi-book-half"></i>
+            //    </a>
 
-                <a asp-controller="Enrollments"
-                   asp-action="Index"
-                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Enrollments" ? "active" : "")"
-                   data-label="Enrollments"
-                   aria-label="Enrollments">
-                    <i class="bi bi-clipboard-check-fill"></i>
-                </a>
+             //   <a asp-controller="Enrollments"
+               //    asp-action="Index"
+               //    class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Enrollments" ? "active" : "")"
+               //    data-label="Enrollments"
+               //    aria-label="Enrollments">
+               //     <i class="bi bi-clipboard-check-fill"></i>
+              //  </a>
 
-                <a asp-controller="Grades"
-                   asp-action="Index"
-                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Grades" ? "active" : "")"
-                   data-label="Grades"
-                   aria-label="Grades">
-                    <i class="bi bi-mortarboard-fill"></i>
-                </a>
+             //   <a asp-controller="Grades"
+               //    asp-action="Index"
+              //     class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Grades" ? "active" : "")"
+               //    data-label="Grades"
+               //    aria-label="Grades">
+               //     <i class="bi bi-mortarboard-fill"></i>
+              //  </a>
 
                 <a asp-controller="UserManagement"
                    asp-action="Index"
@@ -780,6 +780,14 @@
                    data-label="Grades"
                    aria-label="Grades">
                     <i class="bi bi-mortarboard-fill"></i>
+                </a>
+
+                <a asp-controller="Reports"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewData["ActivePage"]?.ToString() == "Reports" ? "active" : "")"
+                   data-label="Reports"
+                   aria-label="Reports">
+                    <i class="bi bi-bar-chart-fill"></i>
                 </a>
             }
 

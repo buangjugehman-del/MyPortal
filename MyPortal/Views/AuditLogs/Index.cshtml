@@ -11,7 +11,6 @@
 
     var selectedAction = ViewBag.SelectedAction as string;
     var selectedEntityType = ViewBag.SelectedEntityType as string;
-    var search = ViewBag.Search as string;
 }
 
 <div class="container-fluid">
@@ -104,14 +103,6 @@
                   asp-action="Index"
                   method="get"
                   class="row g-2 mb-4">
-
-                <div class="col-md-5">
-                    <input type="text"
-                           name="search"
-                           value="@search"
-                           class="form-control"
-                           placeholder="Search actor ID, record ID or details..." />
-                </div>
 
                 <div class="col-md-3">
                     <select name="action" class="form-select">
